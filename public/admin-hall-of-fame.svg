@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" fill="none">
+<defs>
+ <linearGradient id="gold" x1="20" y1="20" x2="220" y2="240" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF3B2"/><stop offset=".22" stop-color="#D9A735"/><stop offset=".46" stop-color="#FFF0A0"/><stop offset=".7" stop-color="#A86F16"/><stop offset="1" stop-color="#F7D978"/></linearGradient>
+ <linearGradient id="rim" x1="40" y1="70" x2="200" y2="190" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF8D5"/><stop offset=".5" stop-color="#C58D24"/><stop offset="1" stop-color="#FFE99A"/></linearGradient>
+ <filter id="shadow" x="0" y="0" width="240" height="260" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<ellipse cx="120" cy="240" rx="88" ry="7" fill="#8C641D" opacity=".18" filter="url(#shadow)"/>
+<g stroke="url(#gold)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M65 191C37 168 25 135 31 102c4 24 17 40 38 49M175 191c28-23 40-56 34-89-4 24-17 40-38 49"/>
+ <path d="M65 179c-22-2-36-15-43-37 18 9 31 10 47 3M59 153c-17-8-25-24-24-44 13 14 25 19 40 18M175 179c22-2 36-15 43-37-18 9-31 10-47 3M181 153c17-8 25-24 24-44-13 14-25 19-40 18"/>
+ <path d="M66 187l-17-7m14-19-17-14m25-3-10-19m103 62 17-7m-14-19 17-14m-25-3 10-19"/>
+ <path d="M50 180l-5-10m17-10-2-12m17-5-1-11m114 48 5-10m-17-10 2-12m-17-5 1-11"/>
+</g>
+<g fill="url(#gold)" stroke="#B98220" stroke-width="1.2">
+ <path d="M48 29l18 18 17-14 16 23 21-39 21 39 16-23 17 14 18-18-10 57H58L48 29Z"/>
+ <path d="M58 79h124l-8 15H66l-8-15Z"/>
+ <circle cx="48" cy="29" r="7"/><circle cx="83" cy="33" r="6"/><circle cx="120" cy="17" r="8"/><circle cx="157" cy="33" r="6"/><circle cx="192" cy="29" r="7"/>
+</g>
+<circle cx="120" cy="132" r="62" stroke="#9C6A19" stroke-width="10" opacity=".25"/>
+<circle cx="120" cy="132" r="62" stroke="url(#rim)" stroke-width="8"/>
+<circle cx="120" cy="132" r="54" stroke="#FFF0A6" stroke-width="2"/>
+<path d="M20 194Q120 171 220 194l-17 17 8 25-91-17-91 17 8-25-17-17Z" fill="url(#gold)" stroke="#B27D1C" stroke-width="2"/>
+<path d="M29 198Q120 181 211 198" stroke="#FFF4BD" stroke-width="2"/>
+<text x="120" y="210" text-anchor="middle" font-family="Georgia,serif" font-size="12" font-weight="bold" letter-spacing="2" fill="#70490E">HALL OF FAME</text>
+</svg>

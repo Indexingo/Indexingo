@@ -1,0 +1,37 @@
+/* Single cookie-consent component styles. The banner is one fixed dialog, not a footer duplicate. */
+.cookie-consent-panel{
+  position:fixed;z-index:9999;left:18px;right:18px;bottom:max(18px,env(safe-area-inset-bottom));
+  width:min(760px,calc(100% - 36px));max-height:min(70dvh,360px);overflow:auto;box-sizing:border-box;
+  margin:0 auto;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  border:1px solid rgba(110,126,220,.22);border-radius:18px;background:rgba(255,255,255,.97);
+  color:#273454;box-shadow:0 18px 55px rgba(35,49,100,.2);backdrop-filter:blur(20px);
+}
+.cookie-consent-panel>div:first-child{min-width:0;flex:1}
+.cookie-consent-panel strong{display:block;font-size:14px;line-height:1.35}
+.cookie-consent-panel p{margin:6px 0;font-size:12px;line-height:1.55;color:#687391;overflow-wrap:anywhere}
+.cookie-consent-panel a{font-size:12px;color:#4f5fe8}
+.cookie-consent-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
+.cookie-consent-actions button{min-height:42px;padding:10px 13px;border:1px solid #dce1f4;border-radius:999px;background:#f6f7ff;color:#3c4770;font-size:11px;font-weight:750;cursor:pointer}
+.cookie-consent-actions button:last-child{background:#5362eb;color:#fff;border-color:#5362eb}
+.cookie-consent-actions button:focus-visible,.cookie-consent-panel a:focus-visible{outline:3px solid #6878f4;outline-offset:3px}
+html.theme-dark .cookie-consent-panel{background:rgba(27,32,41,.97);border-color:rgba(255,255,255,.15);color:#edf2f8;box-shadow:0 18px 55px rgba(0,0,0,.48)}
+html.theme-dark .cookie-consent-panel p{color:#b1bdcc}
+html.theme-dark .cookie-consent-panel a{color:#aebaff}
+html.theme-dark .cookie-consent-actions button{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#e2e9f2}
+html.theme-dark .cookie-consent-actions button:last-child{background:#5968df;border-color:#5968df;color:#fff}
+@media(max-width:640px){
+  .cookie-consent-panel{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));width:auto;max-height:65dvh;display:block;padding:15px}
+  .cookie-consent-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
+  .cookie-consent-actions button{min-width:0;padding:10px 8px}
+}
+/* Privacy Settings is a button but visually matches adjacent footer links. */
+.site-unified-footer .footer-col>.footer-privacy-settings{
+  appearance:none;display:block;width:max-content;max-width:100%;min-height:0;margin:0;padding:0;
+  border:0;border-radius:0;background:transparent;box-shadow:none;color:#687697;
+  font-family:inherit;font-size:10px;font-weight:650;line-height:1.55;text-align:left;
+  text-decoration:none;cursor:pointer;
+}
+.site-unified-footer .footer-col>.footer-privacy-settings:hover{color:#4351dc;text-decoration:none;transform:translateX(3px)}
+.site-unified-footer .footer-col>.footer-privacy-settings:focus-visible{outline:3px solid #6878f4;outline-offset:4px;border-radius:4px}
+html.theme-dark .site-unified-footer .footer-col>.footer-privacy-settings{color:#aeb7c3}
+html.theme-dark .site-unified-footer .footer-col>.footer-privacy-settings:hover{color:#fff}

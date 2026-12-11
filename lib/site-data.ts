@@ -1,0 +1,3 @@
+export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://mjijecwltjbyjlgjradt.supabase.co";
+export const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_cqYFY_0uRZdUzntMtMJpMA_AfdNk1bT";
+export async function getPublicRows<T>(table:string,query:string):Promise<T[]>{try{const r=await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`,{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`},cache:"no-store"});if(!r.ok)return[];return await r.json() as T[]}catch{return[]}}

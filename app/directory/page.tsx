@@ -1,0 +1,6 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import "./directory.css";
+import { BacklinkSubmitForm } from "../backlink-submit/submit-form";
+export const metadata: Metadata = { title: "Backlink Directory | Indexingo", description: "Submit backlink placements for review and explore approved public backlinks in the Indexingo directory.", alternates: { canonical: "/directory" }, robots: { index: true, follow: true } };
+export default function DirectoryPage(){return <main className="directory-page"><div className="directory-wrap"><header className="directory-hero"><span className="directory-eyebrow">INDEXINGO · BACKLINK DIRECTORY</span><h1>Backlink <em>Directory</em></h1><p>Submit a backlink placement for review, then explore approved public placements on the separate public-links page. Only reviewed and published submissions are listed publicly.</p></header><section id="submit-backlink" className="directory-submit-section" aria-label="Submit a backlink for review"><BacklinkSubmitForm embedded /></section><section className="directory-public-cta"><div><span className="directory-eyebrow">PUBLIC DIRECTORY</span><h2>Explore published backlinks</h2><p>Browse backlink placements that have completed Indexingo review and are publicly listed.</p></div><Link href="/public-links">View public backlinks ↗</Link></section></div></main>;}

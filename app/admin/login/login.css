@@ -1,0 +1,15 @@
+.admin-login-page{min-height:68vh;display:grid;place-items:center;padding:45px 18px;background:radial-gradient(circle at 15% 10%,rgba(100,125,235,.12),transparent 35%),var(--page-bg,#f6f8ff)}.admin-login-card{width:min(560px,100%);padding:34px;border:1px solid rgba(111,127,208,.2);border-radius:24px;background:rgba(255,255,255,.85);box-shadow:0 20px 55px rgba(57,76,160,.1);text-align:center}.admin-login-card>span{font-size:10px;font-weight:900;letter-spacing:2px;color:#6573d8}.admin-login-card h1{font-size:clamp(32px,6vw,48px);margin:15px 0}.admin-login-card h1 em{font-style:normal;color:#6473e9}.admin-login-card p{color:#71809a;line-height:1.7;font-size:14px}.admin-login-button{display:inline-flex;margin:15px 0;padding:13px 20px;border-radius:999px;background:linear-gradient(110deg,#6475ff,#4d51e8);color:white;text-decoration:none;font-weight:850}.admin-login-back{display:block;margin:7px;color:#5368a1;font-size:13px;font-weight:750}.admin-login-card small{display:block;margin-top:20px;color:#8a94a8;font-size:11px;line-height:1.6}html.theme-dark .admin-login-page{background:#11151c}html.theme-dark .admin-login-card{background:#202630;border-color:#384354}html.theme-dark .admin-login-card p,html.theme-dark .admin-login-card small{color:#aeb8c7}
+.admin-login-form{display:grid;gap:12px;text-align:left;margin-top:22px}
+.admin-login-form label{display:grid;gap:7px;color:#53657b;font-size:11px;font-weight:850}
+.admin-login-form input{width:100%;min-height:45px;padding:12px 14px;border:1px solid #d5deea;border-radius:11px;background:#fff;color:#26364a;font:13px ui-sans-serif,system-ui;outline:none}
+.admin-login-form input:focus{border-color:#6475ff;box-shadow:0 0 0 3px #6475ff20}
+.admin-password-field{position:relative;display:flex;align-items:center;width:100%}
+.admin-password-field input{padding-right:54px}
+.admin-password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:36px;height:34px;display:grid;place-items:center;border:1px solid #d9e1ed;border-radius:9px;background:#f0f4fb;color:#536b8b;cursor:pointer}
+.admin-password-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.admin-password-toggle:focus-visible{outline:3px solid #6475ff35;outline-offset:2px}
+.admin-login-button{width:100%;min-height:46px;justify-content:center;border:0;cursor:pointer}
+.admin-login-button:disabled{opacity:.65;cursor:wait}
+html.theme-dark .admin-login-form label{color:#c1cede}
+html.theme-dark .admin-login-form input{background:#111a27;border-color:#3b4a60;color:#eef4fc}
+html.theme-dark .admin-password-toggle{background:#26364a;border-color:#465a74;color:#dceafa}

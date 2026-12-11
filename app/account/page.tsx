@@ -1,0 +1,329 @@
+"use client";
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
+import "./account.css";
+
+type Profile = { full_name: string; username: string | null; website: string | null; avatar_url: string | null; is_public: boolean };
+type Mode = "signin" | "signup" | "forgot";
+function passwordPolicyError(value: string) {
+  if (value.length < 12 || value.length > 128) return "Use a password between 12 and 128 characters.";
+  if (!/[A-Z]/.test(value)) return "Add at least one capital letter (A–Z).";
+  if (!/[a-z]/.test(value)) return "Add at least one small letter (a–z).";
+  if (!/[0-9]/.test(value)) return "Add at least one number (0–9).";
+  if (!/[^A-Za-z0-9]/.test(value)) return "Add at least one special symbol.";
+  return "";
+}
+
+const reservedUsernames = new Set(["api","account","admin","about","backlinks","backlink-listings","backlink-submit","contact","faq","public-links","indexing-guide","indexnow","integrations","privacy","robots","services","site-map","terms","u","workspace","login","signup","settings","help","support","search","create","dashboard","profile","root","administrator","auth","sitemap","icon","opengraph-image","error","not-found","global-error","layout","page"]);
+
+export default function AccountPage() {
+  const router = useRouter();
+  const supabase = useMemo(() => getSupabaseBrowserClient(), []);
+  const [mode, setMode] = useState<Mode>("signin");
+  const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
+  const [profile, setProfile] = useState<Profile>({ full_name: "", username: null, website: "", avatar_url: "", is_public: false });
+  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [recovery, setRecovery] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [profileLinkCopied, setProfileLinkCopied] = useState(false);
+  const [error, setError] = useState("");
+  const [verificationPending, setVerificationPending] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let alive = true;
+    const load = async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!alive) return;
+      const current = data.session?.user;
+      if (current) {
+        setUser({ id: current.id, email: current.email });
+        if (data.session?.access_token) {
+          fetch("/api/admin/access", { headers: { Authorization: "Bearer " + data.session.access_token }, cache: "no-store" })
+            .then(async (response) => {
+              const result = await response.json().catch(() => ({}));
+              if (alive) setIsAdmin(Boolean(response.ok && result.isAdmin));
+            })
+            .catch(() => { if (alive) setIsAdmin(false); });
+        }
+        if (!email && current.email) setEmail(current.email);
+        const { data: row } = await supabase.from("profiles").select("full_name,username,website,avatar_url,is_public").eq("id", current.id).maybeSingle();
+        if (alive && row) setProfile({ full_name: row.full_name || "", username: row.username || null, website: row.website || "", avatar_url: row.avatar_url || "", is_public: Boolean(row.is_public) });
+        else if (alive) setProfile({ full_name: String(current.user_metadata?.full_name || ""), username: String(current.user_metadata?.username || "") || null, website: "", avatar_url: "", is_public: false });
+      }
+    };
+    void load();
+    const { data: listener } = supabase.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
+      if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      if (!alive) return;
+      setUser(session?.user ? { id: session.user.id, email: session.user.email } : null);
+      if (!session?.user) setProfile({ full_name: "", username: null, website: "", avatar_url: "", is_public: false });
+    });
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("recovery") === "1") setRecovery(true);
+    if (params.get("verified") === "1") setNotice("Email verified. You can now sign in.");
+    if (params.has("authError")) setError("The sign-in link could not be completed. Please try again.");
+    return () => { alive = false; listener.subscription.unsubscribe(); };
+  }, [supabase]);
+
+  useEffect(() => {
+    if (!supabase || !user) { setIsAdmin(false); return; }
+    let active = true;
+    void supabase.auth.getSession().then(async ({ data }) => {
+      const token = data.session?.access_token;
+      if (!token) { if (active) setIsAdmin(false); return; }
+      const response = await fetch("/api/admin/access", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+      const result = await response.json().catch(() => ({}));
+      if (active) setIsAdmin(Boolean(response.ok && result.isAdmin));
+    }).catch(() => { if (active) setIsAdmin(false); });
+    return () => { active = false; };
+  }, [supabase, user?.id]);
+
+  async function ensureProfile(userId: string, fullName: string, desiredUsername?: string) {
+    if (!supabase) return;
+    const { data: existing } = await supabase.from("profiles").select("id,full_name,username,website,avatar_url,is_public").eq("id", userId).maybeSingle();
+    if (existing) {
+      if (desiredUsername && !existing.username) {
+        const { error: usernameError } = await supabase.from("profiles").update({ username: desiredUsername }).eq("id", userId);
+        if (usernameError) throw usernameError;
+      }
+      setProfile({ full_name: existing.full_name || "", username: existing.username || desiredUsername || null, website: existing.website || "", avatar_url: existing.avatar_url || "", is_public: Boolean(existing.is_public) });
+      return;
+    }
+    const { data, error: profileError } = await supabase.from("profiles").insert({ id: userId, full_name: fullName || "Indexingo user", username: desiredUsername || null }).select("full_name,username,website,avatar_url,is_public").single();
+    if (profileError) throw profileError;
+    setProfile({ full_name: data.full_name || "", username: data.username || desiredUsername || null, website: data.website || "", avatar_url: data.avatar_url || "", is_public: Boolean(data.is_public) });
+  }
+
+  async function submitAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) { setError("Account service is not configured. Please contact the site administrator."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      if (mode === "signup") {
+        const passwordError = passwordPolicyError(password);
+        if (passwordError) throw new Error(passwordError);
+        const cleanUsername = username.trim().toLowerCase();
+        if (!/^[a-z0-9][a-z0-9_]{2,29}$/.test(cleanUsername)) throw new Error("Username must be 3–30 characters, start with a letter or number, and use only letters, numbers or underscores.");
+        if (reservedUsernames.has(cleanUsername)) throw new Error("This username is reserved. Please choose another username.");
+        const { data: usernameAvailable, error: availabilityError } = await supabase.rpc("is_indexingo_username_available", { p_username: cleanUsername });
+        if (availabilityError) throw new Error("Could not verify username availability. Please try again.");
+        if (usernameAvailable !== true) throw new Error("Username is unavailable or reserved. Please choose another username.");
+        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim(), username: cleanUsername }, emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?verified=1") } });
+        if (authError) throw authError;
+        if (data.user && data.session) {
+          await ensureProfile(data.user.id, name.trim(), cleanUsername);
+          setUser({ id: data.user.id, email: data.user.email });
+          setNotice("Your account is ready. Welcome to Indexingo!");
+        } else {
+          setVerificationPending(true);
+          setNotice("Check your inbox and confirm your email before signing in. You can request a fresh verification email below.");
+          setMode("signin");
+        }
+      } else if (mode === "forgot") {
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?recovery=1") });
+        if (resetError) throw resetError;
+        setNotice("If an account exists for this email, a password reset link has been sent.");
+      } else {
+        const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (authError) throw authError;
+        if (data.session) {
+          const adminCheck = await fetch("/api/admin/access", { headers: { Authorization: "Bearer " + data.session.access_token }, cache: "no-store" });
+          const adminResult = await adminCheck.json().catch(() => ({}));
+          if (adminResult.isAdminEmail || (adminCheck.ok && adminResult.isAdmin)) {
+            await supabase.auth.signOut({ scope: "global" });
+            router.replace("/admin/login?notice=admin_login_required");
+            return;
+          }
+        }
+        if (data.user) {
+          await ensureProfile(data.user.id, String(data.user.user_metadata?.full_name || ""));
+          setUser({ id: data.user.id, email: data.user.email });
+          setNotice("You are signed in.");
+          setVerificationPending(false);
+          const next = new URLSearchParams(window.location.search).get("next");
+          if (next && next.startsWith("/") && !next.startsWith("//")) router.replace(next);
+          else router.replace("/workspace");
+        }
+      }
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "Something went wrong. Please try again.";
+      if (/email not confirmed|email_not_confirmed/i.test(message)) setVerificationPending(true);
+      setError(message);
+    } finally { setBusy(false); }
+  }
+
+  async function signInWithGoogle() {
+    if (!supabase) { setError("Account service is not configured."); return; }
+    setGoogleBusy(true); setError(""); setNotice("");
+    const next = new URLSearchParams(window.location.search).get("next");
+    const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/workspace";
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(safeNext), queryParams: { access_type: "offline", prompt: "select_account" } },
+    });
+    if (oauthError) { setError(oauthError.message); setGoogleBusy(false); }
+  }
+
+  async function resendVerification() {
+    if (!supabase || !email.trim()) { setError("Enter your email address first."); return; }
+    setBusy(true); setError(""); setNotice("");
+    const { error: resendError } = await supabase.auth.resend({
+      type: "signup",
+      email: email.trim(),
+      options: { emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?verified=1") },
+    });
+    if (resendError) setError(resendError.message);
+    else setNotice("A new verification email has been sent. Check your inbox and spam folder.");
+    setBusy(false);
+  }
+
+  async function uploadAvatar(file?: File) {
+    if (!supabase || !user || !file) return;
+    if (!file.type.startsWith("image/")) { setError("Please choose an image file."); return; }
+    setUploadingAvatar(true); setError(""); setNotice("");
+    try {
+      const objectUrl = URL.createObjectURL(file);
+      const image = new Image();
+      image.src = objectUrl;
+      await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error("Could not read this image.")); });
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight));
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Image compression is unavailable in this browser.");
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(objectUrl);
+      let blob: Blob | null = null;
+      for (let quality = 0.86; quality >= 0.3; quality -= 0.08) {
+        blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", quality));
+        if (blob && blob.size <= 50 * 1024) break;
+      }
+      if (!blob || blob.size > 50 * 1024) throw new Error("This image could not be compressed below 50 KB. Please choose a simpler or smaller image.");
+      const path = user.id + "/" + crypto.randomUUID() + ".webp";
+      const { error: uploadError } = await supabase.storage.from("indexingo-avatars").upload(path, blob, { contentType: "image/webp", cacheControl: "31536000", upsert: false });
+      if (uploadError) throw uploadError;
+      const { data } = supabase.storage.from("indexingo-avatars").getPublicUrl(path);
+      const { data: savedProfile, error: profileUpdateError } = await supabase.from("profiles")
+        .update({ avatar_url: data.publicUrl, updated_at: new Date().toISOString() })
+        .eq("id", user.id).select("id").maybeSingle();
+      if (profileUpdateError || !savedProfile) {
+        await supabase.storage.from("indexingo-avatars").remove([path]);
+        throw profileUpdateError || new Error("Profile record could not be updated.");
+      }
+      setProfile(current => ({ ...current, avatar_url: data.publicUrl + "?v=" + Date.now() }));
+      window.dispatchEvent(new Event("indexingo-profile-updated"));
+      setNotice("Image compressed, saved to your profile and displayed in the account menu.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Image upload failed.");
+    } finally { setUploadingAvatar(false); }
+  }
+
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !user) return;
+    setSaving(true); setError(""); setNotice("");
+    const { error: saveError } = await supabase.from("profiles").upsert({
+      id: user.id,
+      full_name: profile.full_name.trim() || "Indexingo user",
+      website: profile.website?.trim() || null,
+      avatar_url: profile.avatar_url?.trim() || null,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "id" });
+    if (saveError) setError(saveError.message);
+    else { setNotice("Your profile has been updated."); window.dispatchEvent(new Event("indexingo-profile-updated")); }
+    setSaving(false);
+  }
+
+  async function updatePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setError(""); setNotice("");
+    const passwordError = passwordPolicyError(newPassword);
+    if (passwordError) { setError(passwordError); setBusy(false); return; }
+    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+    if (updateError) setError(updateError.message);
+    else { setRecovery(false); setNewPassword(""); setNotice("Your password has been updated."); }
+    setBusy(false);
+  }
+
+  async function logout() {
+    if (!supabase) return;
+    setBusy(true);
+    const { error: signOutError } = await supabase.auth.signOut({ scope: "global" });
+    if (signOutError) setError(signOutError.message);
+    else { setUser(null); setNotice("You have been signed out."); }
+    setBusy(false);
+  }
+
+  return (
+    <main className="account-page">
+      <div className="account-wrap">
+        
+        <section className="account-intro">
+          <span className="account-kicker">YOUR INDEXINGO SPACE</span>
+          <h1>One account.<br/><em>Your SEO workspace.</em></h1>
+          <p>Keep your profile, saved preferences and connected search tools together in one secure place.</p>
+        </section>
+        <section className="account-panel">
+          {!supabase ? <div className="account-empty"><h2>Account setup required</h2><p>Supabase public URL and publishable key are not available in this deployment.</p></div> :
+          recovery ? <form className="account-form" onSubmit={updatePassword}>
+            <span className="account-kicker">SECURITY</span><h2>Choose a new password</h2>
+            <label>New password<div className="account-password-field"><input type={showNewPassword ? "text" : "password"} minLength={12} maxLength={128} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowNewPassword(value=>!value)} aria-label={showNewPassword ? "Hide password" : "Show password"} title={showNewPassword ? "Hide password" : "Show password"}>{showNewPassword ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>}</button></div><span className="field-hint">At least 12 characters, including uppercase, lowercase, a number and a special symbol.</span></label>
+            <button className="account-primary" disabled={busy}>{busy ? "Updating…" : "Update password"}</button>
+          </form> :
+          user ? <div className="profile-view">
+            <div className="profile-heading"><div className="avatar-mark">{profile.avatar_url ? <img src={profile.avatar_url} alt="Profile avatar" onError={()=>setProfile(current=>({...current,avatar_url:null}))}/> : (profile.full_name || user.email || "I").slice(0,1).toUpperCase()}</div><div><span className="account-kicker">ACCOUNT ACTIVE</span><h2>{profile.full_name || "Your profile"}</h2><p>{user.email}</p>{profile.username && <p className="account-username-handle">@{profile.username} · {profile.is_public ? <Link href={"/" + profile.username}>View public profile ↗</Link> : "Profile is private"}</p>}</div><button className="account-logout" onClick={logout} disabled={busy}>Sign out ↗</button></div>
+            {profile.username && <div className="profile-link-row"><div><span className="field-hint">Your Indexingo profile URL</span><Link href={"/" + profile.username}>/{profile.username} ↗</Link><small>{profile.is_public ? "Public profile is enabled." : "Your profile is private until you enable public visibility."}</small></div><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(window.location.origin + "/" + profile.username);setProfileLinkCopied(true);window.setTimeout(()=>setProfileLinkCopied(false),1800);}catch{setError("Could not copy the profile URL. Please copy it manually.");}}}>{profileLinkCopied ? "Copied ✓" : "Copy profile link"}</button></div>}
+            <form className="account-form profile-form" onSubmit={saveProfile}>
+              <label>Full name<input value={profile.full_name} onChange={e=>setProfile({...profile,full_name:e.target.value})} placeholder="Your name" required maxLength={80}/></label>
+              <label>Email address<input value={user.email || ""} readOnly aria-readonly="true"/></label>
+              <label>Website<input type="url" value={profile.website || ""} onChange={e=>setProfile({...profile,website:e.target.value})} placeholder="https://yourwebsite.com"/></label>
+              <label>Profile photo <span className="field-hint">Upload JPG, PNG or WebP · automatically compressed to 50 KB or less. Image URLs cannot be entered manually.</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploadingAvatar} onChange={e=>{void uploadAvatar(e.currentTarget.files?.[0]);e.currentTarget.value="";}}/>{uploadingAvatar && <span className="field-hint">Compressing and uploading image…</span>}</label>{profile.avatar_url && <div className="profile-avatar-preview"><img src={profile.avatar_url} alt="Uploaded profile photo" width="88" height="88"/><button type="button" onClick={()=>setProfile(current=>({...current,avatar_url:null}))}>Remove photo</button></div>}
+              <button className="account-primary" disabled={saving}>{saving ? "Saving profile…" : "Save profile changes"}</button>
+            </form>
+            <div className="account-shortcuts"><Link href="/account/profile">Complete profile & privacy settings ↗</Link><Link href="/workspace">Open URL audit workspace ↗</Link><Link href="/account/security">Security & password ↗</Link><Link href="/indexing-guide">Read indexing guide ↗</Link>{isAdmin && <Link href="/admin">Open Admin Dashboard ↗</Link>}</div>
+          </div> :
+          <div className="auth-layout">
+            <div className="auth-aside"><span className="account-kicker">MEMBER ACCESS</span><h2>Make better SEO decisions with a workspace that remembers you.</h2><ul><li>Personal profile and account settings</li><li>Google Search Console workflow access</li><li>One place for your SEO tools</li></ul><div className="auth-note">Your account details are protected by Supabase authentication and row-level database access rules.</div></div>
+            <div className="auth-box">
+              <div className="auth-tabs"><button className={mode==="signin"?"active":""} onClick={()=>{setMode("signin");setError("");setNotice("");}}>Sign in</button><button className={mode==="signup"?"active":""} onClick={()=>{setMode("signup");setError("");setNotice("");}}>Create account</button></div>
+              <form className="account-form" onSubmit={submitAuth}>
+                <h2>{mode==="signup"?"Create your account":mode==="forgot"?"Reset your password":"Welcome back"}</h2>
+                {mode==="signup" && <label>Full name<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" maxLength={80} required/></label>}
+                {mode==="signup" && <label>Username <span className="field-hint">This becomes your public profile URL: /username</span><input value={username} onChange={e=>setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,""))} autoComplete="username" minLength={3} maxLength={30} placeholder="your_username" required/></label>}
+                <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label>
+                {mode!=="forgot" && <label>Password<div className="account-password-field"><input type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} minLength={mode==="signup"?12:1} maxLength={128} autoComplete={mode==="signup"?"new-password":"current-password"} required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>{showPassword ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>}</button></div>{mode==="signup" && <span className="field-hint">12+ characters with uppercase, lowercase, a number and a special symbol.</span>}</label>}
+                {mode==="signin" && <button type="button" className="forgot-link" onClick={()=>{setMode("forgot");setError("");setNotice("");}}>Forgot password?</button>}
+                <button className="account-primary" disabled={busy}>{busy ? "Please wait…" : mode==="signup"?"Create account":mode==="forgot"?"Send reset link":"Sign in securely"}</button>
+              </form>
+              {mode !== "forgot" && <button type="button" className="account-google-button" onClick={signInWithGoogle} disabled={googleBusy || busy}>{googleBusy ? "Connecting to Google…" : "Continue with Google"}</button>}
+              {verificationPending && <button type="button" className="back-link" onClick={resendVerification} disabled={busy}>{busy ? "Sending…" : "Resend verification email"}</button>}
+              {mode==="forgot" && <button className="back-link" onClick={()=>setMode("signin")}>← Back to sign in</button>}
+              <p className="auth-terms">By continuing, you agree to our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</p><p className="auth-terms"><Link href="/admin/login">Administrator login ↗</Link></p>
+            </div>
+          </div>}
+          {error && <p className="account-message error" role="alert">{error}</p>}
+          {notice && <p className="account-message success" role="status">{notice}</p>}
+        </section>
+        
+      </div>
+    </main>
+  );
+}

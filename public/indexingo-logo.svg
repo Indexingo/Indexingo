@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Indexingo logo, capital I">
+  <defs>
+    <radialGradient id="glass" cx="24%" cy="12%" r="92%"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#eaffff"/><stop offset=".52" stop-color="#9be8ee"/><stop offset=".76" stop-color="#6678ff"/><stop offset="1" stop-color="#29358f"/></radialGradient>
+    <linearGradient id="letter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17286d"/><stop offset="1" stop-color="#101b50"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <circle cx="64" cy="69" r="55" fill="#29358f" opacity=".24" filter="url(#shadow)"/>
+  <circle cx="64" cy="62" r="55" fill="url(#glass)" stroke="#ffffff" stroke-width="3"/>
+  <circle cx="64" cy="62" r="48" fill="none" stroke="#ffffff" stroke-opacity=".62" stroke-width="1.5"/>
+  <path d="M31 39C42 20 67 15 87 27" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+  <!-- Three simple, separate geometric strokes form an unmistakable uppercase I. -->
+  <g fill="url(#letter)" stroke="#ffffff" stroke-width="1.8" stroke-opacity=".9">
+    <rect x="37" y="39" width="54" height="15" rx="3"/>
+    <rect x="56.5" y="54" width="15" height="21" rx="2"/>
+    <rect x="37" y="75" width="54" height="15" rx="3"/>
+  </g>
+  <path d="M41 42H87" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="96" cy="34" r="5" fill="#fff"/>
+  <circle cx="28" cy="87" r="4" fill="#ff8d78"/>
+</svg>

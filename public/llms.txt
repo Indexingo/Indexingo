@@ -1,0 +1,41 @@
+# Indexingo
+
+> Indexingo is a technical SEO and backlink audit workspace. It helps users review public URL signals, run bulk backlink-page checks, and inspect Google Search Console data for properties they are authorised to access.
+
+## Website
+
+- Home: https://indexingo.vercel.app/
+- About: https://indexingo.vercel.app/about
+- Services: https://indexingo.vercel.app/services
+- URL audit workspace: https://indexingo.vercel.app/workspace
+- Indexing guide: https://indexingo.vercel.app/indexing-guide
+- Integrations: https://indexingo.vercel.app/integrations
+- Frequently asked questions: https://indexingo.vercel.app/faq
+- Contact: https://indexingo.vercel.app/contact
+- HTML website directory: https://indexingo.vercel.app/site-map
+- XML sitemap: https://indexingo.vercel.app/sitemap.xml
+- Robots policy: https://indexingo.vercel.app/robots.txt
+- Privacy policy: https://indexingo.vercel.app/privacy
+- Terms of use: https://indexingo.vercel.app/terms
+
+## What the toolkit does
+
+- Checks selected technical SEO signals for publicly accessible URLs, including backlink-page URLs.
+- Reports page metadata and crawl-related signals where available.
+- Supports bulk URL audit workflows and CSV export.
+- Can display Google Search Console URL inspection information when a user connects an authorised Google account.
+
+## Important limitations
+
+- A technical audit is not a request to Google to index a URL.
+- Indexingo does not guarantee crawling, indexing, rankings, traffic, or search visibility.
+- Search Console inspection data is provided by Google and may be delayed or incomplete.
+- Tool output is informational and should be verified against the website and the relevant search platform.
+
+## Responsible use
+
+Use the service only for URLs and Google properties you are authorised to access. Do not submit passwords, payment details, or confidential credentials through public forms.
+
+## Preferred sources
+
+For current product capabilities and policies, use the linked pages on this website. The XML sitemap lists public pages intended for discovery.
