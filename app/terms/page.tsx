@@ -43,10 +43,10 @@ export default function TermsPage() {
   <p>Keep your sign-in credentials confidential and provide accurate account details. You are responsible for activity carried out through your account, except where applicable law provides otherwise. Public profiles are optional and private by default. Do not put passwords, financial credentials, government identity numbers or private contact information in public profile fields.</p>
 
   <h2>7. Privacy and personal data</h2>
-  <p>Our <a href="/privacy">Privacy Policy</a> explains how account, profile, workspace, submission, analytics and advertising information may be processed. We aim to follow applicable privacy and data-protection requirements, including the DPDP Act, 2023 and DPDP Rules, 2025 as and when their provisions commence. Do not submit personal data that you are not authorized to provide. You can contact <a href="mailto:rishabhgoko@gmail.com">rishabhgoko@gmail.com</a> for privacy requests or grievances.</p>
+  <p>Our <a href="/privacy">Privacy Policy</a> explains how account, profile, workspace, submission, analytics and advertising information may be processed. We aim to follow applicable privacy and data-protection requirements, including the DPDP Act, 2023 and DPDP Rules, 2025 as and when their provisions commence. Do not submit personal data that you are not authorized to provide. You can contact <a href="mailto:indexingosupport@gmail.com">indexingosupport@gmail.com</a> for privacy requests or grievances.</p>
 
   <h2>8. Intellectual property and complaints</h2>
-  <p>Respect copyright, trademarks and other intellectual-property rights. If you believe material on Indexingo infringes your rights or is unlawful, send the relevant page URL, a description of the concern and sufficient information to verify the complaint to <a href="mailto:rishabhgoko@gmail.com?subject=Indexingo%20Content%20Complaint">rishabhgoko@gmail.com</a>. We will review complaints and take action where appropriate under applicable law.</p>
+  <p>Respect copyright, trademarks and other intellectual-property rights. If you believe material on Indexingo infringes your rights or is unlawful, send the relevant page URL, a description of the concern and sufficient information to verify the complaint to <a href="mailto:indexingosupport@gmail.com?subject=Indexingo%20Content%20Complaint">indexingosupport@gmail.com</a>. We will review complaints and take action where appropriate under applicable law.</p>
 
   <h2>9. Third-party services and advertising</h2>
   <p>Some features depend on external providers, including hosting, authentication, analytics, Google Search Console and advertising services. Their availability, policies and terms are controlled by those providers. Ads may be displayed through configured advertising partners such as Google AdSense. Advertising does not change the technical results or editorial moderation decisions made by Indexingo.</p>
@@ -55,6 +55,6 @@ export default function TermsPage() {
   <p>We may update, suspend or discontinue features to maintain security, comply with law or improve the service. We make reasonable efforts to keep information useful and current, but tools and reports may be incomplete or temporarily unavailable. To the extent permitted by law, Indexingo is provided without a promise of uninterrupted availability or a particular SEO outcome. Nothing in these terms excludes rights or remedies that cannot legally be excluded.</p>
 
   <h2>11. Governing law and contact</h2>
-  <p>These terms are governed by applicable laws of India, subject to mandatory legal protections and the jurisdiction of competent courts. Questions, content complaints or grievances may be sent to <a href="mailto:rishabhgoko@gmail.com">rishabhgoko@gmail.com</a>.</p>
+  <p>These terms are governed by applicable laws of India, subject to mandatory legal protections and the jurisdiction of competent courts. Questions, content complaints or grievances may be sent to <a href="mailto:indexingosupport@gmail.com">indexingosupport@gmail.com</a>.</p>
  </main></div></div>;
 }
