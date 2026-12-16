@@ -13,9 +13,9 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://indexingo.vercel.app").replace(/\/$/, "");
 const indexingoIcon = "/indexingo-icon.svg?v=4";
-const configuredGtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim() || "GTM-PGN33W9V";
+const configuredGtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim() || "GTM-PLQZ2R63";
 const gtmId = configuredGtmId && /^GTM-[A-Z0-9]+$/.test(configuredGtmId) ? configuredGtmId : undefined;
-const configuredGa4Id = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID?.trim() || "G-EHC9HXMXFT";
+const configuredGa4Id = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID?.trim() || "G-DWTBX8SMZZ";
 const ga4Id = /^G-[A-Z0-9]+$/.test(configuredGa4Id) ? configuredGa4Id : undefined;
 
 export const metadata: Metadata = {
