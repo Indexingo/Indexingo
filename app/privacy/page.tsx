@@ -15,7 +15,7 @@ export default function PrivacyPage() {
     <p>Indexingo aims to handle personal data lawfully, fairly and transparently. This notice explains what information we process, why we use it, which service providers may process it, how long it is retained and how you can exercise privacy rights. We do not sell personal data. We do not knowingly use account information for unrelated purposes.</p>
 
     <h2>1. Who operates Indexingo</h2>
-    <p>Indexingo is operated as Rishabh Web &amp; Digital Operations. For privacy questions, data requests or grievances, contact the platform privacy contact at <a href="mailto:rishabhgoko@gmail.com">rishabhgoko@gmail.com</a>. Please include only the minimum information needed to identify your account or request. Do not email passwords, payment card details or government identity documents.</p>
+    <p>Indexingo is operated as Rishabh Web &amp; Digital Operations. For privacy questions, data requests or grievances, contact the platform privacy contact at <a href="mailto:indexingosupport@gmail.com">indexingosupport@gmail.com</a>. Please include only the minimum information needed to identify your account or request. Do not email passwords, payment card details or government identity documents.</p>
 
     <h2>2. Personal data we may process</h2>
     <ul>
@@ -49,7 +49,7 @@ export default function PrivacyPage() {
     <p>We use access controls, authenticated sessions, database row-level security, restricted storage policies and transport security provided by our infrastructure to protect information. Administrative access is restricted to authorized accounts. No website, storage system or transmission method can be guaranteed completely secure. We investigate suspected incidents and follow breach response and notification requirements applicable to the service.</p>
 
     <h2>9. Your privacy rights and requests</h2>
-    <p>Subject to applicable law and its commencement provisions, you may request access to information about your personal data, correction or updating, erasure where retention is not legally required, withdrawal of consent, grievance redressal and information about how to exercise available rights. Email <a href="mailto:rishabhgoko@gmail.com?subject=Indexingo%20Privacy%20Request">rishabhgoko@gmail.com</a> with the subject “Indexingo Privacy Request”. We may ask for proportionate account verification before acting. We aim to acknowledge privacy requests promptly and respond within the period required by applicable law.</p>
+    <p>Subject to applicable law and its commencement provisions, you may request access to information about your personal data, correction or updating, erasure where retention is not legally required, withdrawal of consent, grievance redressal and information about how to exercise available rights. Email <a href="mailto:indexingosupport@gmail.com?subject=Indexingo%20Privacy%20Request">indexingosupport@gmail.com</a> with the subject “Indexingo Privacy Request”. We may ask for proportionate account verification before acting. We aim to acknowledge privacy requests promptly and respond within the period required by applicable law.</p>
 
     <h2>10. Children and age-sensitive processing</h2>
     <p>Indexingo's account and publishing tools are designed for people who are legally able to use the relevant services. The Digital Personal Data Protection framework treats a person under eighteen as a child. Where the law requires verifiable parental consent or additional safeguards, the service must obtain and apply those safeguards before processing a child's personal data. Do not submit a child's personal data in public profiles, backlink content or support forms. If you believe a child's information has been submitted, contact the privacy address so it can be reviewed.</p>
@@ -58,6 +58,6 @@ export default function PrivacyPage() {
     <p>Indexingo seeks to operate consistently with applicable Indian requirements, which may include the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025; the Information Technology Act, 2000 and applicable rules; consumer-protection requirements where relevant to a service or transaction; intellectual-property and copyright laws; and applicable tax, cybersecurity and other legal obligations. The DPDP Act and Rules have staged commencement dates. This notice is intended to describe our privacy approach and does not claim that every provision has already commenced or certify that the platform is fully compliant. We will update controls as applicable provisions take effect.</p>
 
     <h2>12. Updates and contact</h2>
-    <p>We may update this notice when the platform, providers or legal requirements change. The version shown when a backlink submission is made is recorded with that submission. Privacy contact: <a href="mailto:rishabhgoko@gmail.com">rishabhgoko@gmail.com</a>.</p>
+    <p>We may update this notice when the platform, providers or legal requirements change. The version shown when a backlink submission is made is recorded with that submission. Privacy contact: <a href="mailto:indexingosupport@gmail.com">indexingosupport@gmail.com</a>.</p>
   </main></div></div>;
 }
