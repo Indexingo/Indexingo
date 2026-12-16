@@ -162,7 +162,7 @@ export function SiteFooter() {
         </div>
         <div className="footer-col footer-contact">
           <h3>Contact &amp; Support</h3>
-          <a href="mailto:rishabhgoko@gmail.com">✉ rishabhgoko@gmail.com</a>
+          <a href="mailto:indexingosupport@gmail.com">✉ indexingosupport@gmail.com</a>
           <a href="tel:+917311170851">☎ +91 73111 70851</a>
           <a href="tel:+917311176537">☎ +91 73111 76537</a>
           <a className="whatsapp-link" href={`https://wa.me/917311170851?text=${greeting}`} target="_blank" rel="noreferrer">WhatsApp · 70851 ↗</a>
