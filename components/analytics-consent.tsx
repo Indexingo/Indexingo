@@ -4,33 +4,23 @@ import { useEffect } from "react";
 
 type AnalyticsDataLayerItem = Record<string, unknown> | IArguments;
 
-export default function AnalyticsConsent({ gtmId, ga4Id }: { gtmId?: string; ga4Id?: string }) {
+export default function AnalyticsConsent({ gtmId }: { gtmId?: string }) {
   useEffect(() => {
     const load = () => {
+      // Keep all analytics loading behind the visitor's explicit analytics consent.
       if (window.localStorage.getItem("indexingo-cookie-consent") !== "accepted") return;
-      if (document.getElementById("indexingo-consented-analytics")) return;
+      if (!gtmId || document.getElementById("indexingo-consented-analytics")) return;
+
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+
       const script = document.createElement("script");
       script.id = "indexingo-consented-analytics";
       script.async = true;
-      if (gtmId) {
-        window.dataLayer = window.dataLayer || [];
-        window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
-        script.src = "https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(gtmId);
-      } else if (ga4Id) {
-        script.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(ga4Id);
-      } else {
-        return;
-      }
-
-      // Keep analytics behind the site's explicit cookie-consent choice.
-      if (ga4Id) {
-        const dataLayer = window.dataLayer ?? (window.dataLayer = []);
-        window.gtag = function gtag() { dataLayer.push(arguments); };
-        window.gtag("js", new Date());
-        window.gtag("config", ga4Id);
-      }
+      script.src = "https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(gtmId);
       document.head.appendChild(script);
-      if ((gtmId || ga4Id) && !document.getElementById("indexingo-consented-clarity")) {
+
+      if (!document.getElementById("indexingo-consented-clarity")) {
         const clarity = document.createElement("script");
         clarity.id = "indexingo-consented-clarity";
         clarity.async = true;
@@ -38,16 +28,17 @@ export default function AnalyticsConsent({ gtmId, ga4Id }: { gtmId?: string; ga4
         document.head.appendChild(clarity);
       }
     };
+
     load();
     window.addEventListener("indexingo-consent-change", load);
     return () => window.removeEventListener("indexingo-consent-change", load);
-  }, [gtmId, ga4Id]);
+  }, [gtmId]);
+
   return null;
 }
 
 declare global {
   interface Window {
     dataLayer?: AnalyticsDataLayerItem[];
-    gtag?: (...args: unknown[]) => void;
   }
 }
