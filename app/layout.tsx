@@ -13,9 +13,10 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://indexingo.vercel.app").replace(/\/$/, "");
 const indexingoIcon = "/indexingo-icon.svg?v=4";
-const configuredGtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim() || "GTM-MTTDSFH8";
+const configuredGtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim() || "GTM-PGN33W9V";
 const gtmId = configuredGtmId && /^GTM-[A-Z0-9]+$/.test(configuredGtmId) ? configuredGtmId : undefined;
-const ga4Id = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID;
+const configuredGa4Id = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID?.trim() || "G-EHC9HXMXFT";
+const ga4Id = /^G-[A-Z0-9]+$/.test(configuredGa4Id) ? configuredGa4Id : undefined;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -24,9 +25,9 @@ export const metadata: Metadata = {
   applicationName: "Indexingo",
   keywords: ["Indexingo", "Indexingo SEO toolkit", "Indexingo URL audit", "Indexingo backlink monitor", "Indexingo backlink directory", "URL indexing tool", "technical SEO audit", "Google Search Console inspection", "bulk URL audit", "crawlability checks"],
   verification: {
-    google: "EmYJSTACL21u_UrovBQhg14B3iTkEvNTrE5_aurLdB8",
-    yandex: "894db3d14ab0bbb0",
-    other: { "msvalidate.01": "6888DA30575A978CAE3E05EFC8501778" },
+    google: "q8yAah-m4EqiS9ZSS5EA5uQcQikN3mkDHVk2PIUE7HE",
+    yandex: "729b13d4ec954443",
+    other: { "msvalidate.01": "41C5FFEA52B4C525C6111BD39F5695BC" },
   },
   icons: {
     icon: [{ url: indexingoIcon, type: "image/svg+xml", sizes: "any" }],
