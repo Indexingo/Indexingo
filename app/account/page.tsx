@@ -172,13 +172,13 @@ export default function AccountPage() {
 
   async function signInWithGoogle() {
     if (!supabase) { setError("Account service is not configured."); return; }
-    if (mode === "signup" && !termsAccepted) { setError("Please accept the Terms of Use and acknowledge the Privacy Policy before continuing with Google."); return; }
+    if (!termsAccepted) { setError("Please accept the Terms of Use and acknowledge the Privacy Policy before continuing with Google."); return; }
     setGoogleBusy(true); setError(""); setNotice("");
     const next = new URLSearchParams(window.location.search).get("next");
     const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/workspace";
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(safeNext) + (mode === "signup" ? "&terms_version=2026-12-08&privacy_notice_version=2026-12-08" : ""), scopes: "openid email profile", queryParams: { access_type: "offline", prompt: "select_account" } },
+      options: { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(safeNext) + "&terms_version=2026-12-08&privacy_notice_version=2026-12-08", scopes: "openid email profile", queryParams: { access_type: "offline", prompt: "select_account" } },
     });
     if (oauthError) { setError(oauthError.message); setGoogleBusy(false); }
   }
