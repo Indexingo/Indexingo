@@ -174,3 +174,18 @@ html.theme-dark .account-password-strength li.is-passed{color:#77d3a8}
 html.theme-dark .auth-box .account-consent-check{color:#afc0d4}
 html.theme-dark .auth-box .account-consent-check a{color:#b9c7ff}
 @media(max-width:460px){.account-password-strength ul{grid-template-columns:1fr}}
+
+/* Account privacy request history and native select controls */
+.account-form select{width:100%;min-height:45px;padding:11px 38px 11px 13px;border:1px solid rgba(102,121,177,.2);border-radius:11px;background:rgba(255,255,255,.86);color:#202b50;font:12px ui-sans-serif,system-ui;outline:none}
+.account-form select:focus-visible{border-color:#6877ee;box-shadow:0 0 0 4px rgba(92,108,230,.12)}
+.privacy-request-list{display:grid;gap:10px}
+.privacy-request-item{display:grid;gap:7px;padding:14px;border:1px solid rgba(102,121,177,.16);border-radius:13px;background:rgba(255,255,255,.55)}
+.privacy-request-item>div{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.privacy-request-item strong{font-size:11px;color:#29375b}
+.privacy-request-item>div span,.privacy-request-item p{font-size:10px;line-height:1.6;color:#7b879f}
+.privacy-request-status{justify-self:start;padding:4px 8px;border-radius:99px;background:rgba(99,116,242,.1);color:#4e5dd0;font-size:9px;font-weight:800}
+html.theme-dark .account-form select{background:rgba(9,13,19,.76);border-color:rgba(210,220,235,.18);color:#eef2f8}
+html.theme-dark .privacy-request-item{background:rgba(23,36,51,.72);border-color:rgba(155,190,221,.2)}
+html.theme-dark .privacy-request-item strong{color:#e2ebf7}
+html.theme-dark .privacy-request-item>div span,html.theme-dark .privacy-request-item p{color:#a6b7cb}
+html.theme-dark .privacy-request-status{background:rgba(116,132,255,.17);color:#bfcbff}
