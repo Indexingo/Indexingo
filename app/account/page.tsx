@@ -232,6 +232,37 @@ export default function AccountPage() {
     }
   }
 
+  async function pasteSignupOtp() {
+    setError("");
+    setNotice("");
+    try {
+      if (!navigator.clipboard?.readText) throw new Error("Clipboard access is not available in this browser. Copy the code from your email and paste it into the field.");
+      const clipboardText = await navigator.clipboard.readText();
+      const digits = clipboardText.replace(/\D/g, "").slice(0, 6);
+      if (digits.length !== 6) throw new Error("No 6-digit code was found in your clipboard. Copy the code from your email first.");
+      setEmailOtp(digits);
+      setNotice("Verification code pasted. Check it, then verify your email.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not read the clipboard. Paste the code manually.");
+    }
+  }
+
+  async function copySignupOtp() {
+    setError("");
+    setNotice("");
+    if (!/^\d{6}$/.test(emailOtp)) {
+      setError("Enter the complete 6-digit code before copying it.");
+      return;
+    }
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is not available in this browser.");
+      await navigator.clipboard.writeText(emailOtp);
+      setNotice("Verification code copied to your clipboard.");
+    } catch {
+      setError("Could not copy the code. Select the 6 digits in the field and copy them manually.");
+    }
+  }
+
   async function resendVerification() {
     if (!supabase || !email.trim()) { setError("Enter your email address first."); return; }
     setBusy(true); setError(""); setNotice("");
@@ -376,7 +407,11 @@ export default function AccountPage() {
                   <p className="email-otp-copy">Enter the 6-digit verification code sent to your email address to finish creating your Indexingo account.</p>
                   <label>Email address<input type="email" value={email} onChange={event=>setEmail(event.target.value)} autoComplete="email" required/></label>
                   <label>6-digit verification code<input type="text" value={emailOtp} onChange={event=>setEmailOtp(event.target.value.replace(/\D/g,"").slice(0,6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} placeholder="000000" aria-describedby="email-otp-hint" required/></label>
-                  <span className="email-otp-hint" id="email-otp-hint">Use the latest code from your inbox. Never share this code with anyone.</span>
+                  <span className="email-otp-hint" id="email-otp-hint">Use the newest code from your inbox. Never share this code with anyone.</span>
+                  <div className="email-otp-tools">
+                    <button type="button" className="email-otp-tool-button" onClick={pasteSignupOtp} disabled={busy}>Paste code</button>
+                    <button type="button" className="email-otp-tool-button" onClick={copySignupOtp} disabled={busy || emailOtp.length !== 6}>Copy code</button>
+                  </div>
                   <button className="account-primary" disabled={busy || emailOtp.length !== 6}>{busy ? "Verifying…" : "Verify email & continue"}</button>
                 </form>
               ) : (
