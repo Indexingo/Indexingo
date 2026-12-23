@@ -189,3 +189,43 @@ html.theme-dark .privacy-request-item{background:rgba(23,36,51,.72);border-color
 html.theme-dark .privacy-request-item strong{color:#e2ebf7}
 html.theme-dark .privacy-request-item>div span,html.theme-dark .privacy-request-item p{color:#a6b7cb}
 html.theme-dark .privacy-request-status{background:rgba(116,132,255,.17);color:#bfcbff}
+
+/* MFA and recent account session controls */
+.account-mfa-panel,.account-session-panel{gap:15px;padding-top:18px;border-top:1px solid rgba(102,121,177,.16)}
+.account-security-section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.account-security-section-heading h2{margin:5px 0 0;font-size:18px;color:#263553}
+.account-security-level{padding:5px 9px;border-radius:999px;background:rgba(124,137,164,.12);color:#66748f;font-size:9px;font-weight:850;letter-spacing:.06em}
+.account-security-level.is-secure{background:rgba(29,153,104,.12);color:#19805b}
+.account-mfa-empty{padding:12px;border:1px dashed rgba(102,121,177,.25);border-radius:12px;color:#7b879f;font-size:11px}
+.account-mfa-factor-list{display:grid;gap:8px}
+.account-mfa-factor{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid rgba(102,121,177,.18);border-radius:12px;background:rgba(255,255,255,.56)}
+.account-mfa-factor>div{display:grid;gap:4px}
+.account-mfa-factor strong{font-size:11px;color:#29375b}
+.account-mfa-factor span{font-size:9px;color:#7a879d}
+.account-mfa-factor button,.account-secondary-button{border:1px solid rgba(84,102,188,.24);border-radius:9px;padding:9px 12px;background:rgba(96,112,221,.08);color:#4353bd;font-size:10px;font-weight:750;cursor:pointer}
+.account-mfa-factor button:disabled,.account-secondary-button:disabled{opacity:.5;cursor:not-allowed}
+.account-mfa-enrollment{display:grid;justify-items:start;gap:10px;padding:15px;border:1px solid rgba(102,121,177,.18);border-radius:14px;background:rgba(255,255,255,.58)}
+.account-mfa-enrollment h3,.account-mfa-verify h3{margin:0;color:#29375b;font-size:13px}
+.account-mfa-enrollment img{width:192px;height:192px;max-width:100%;padding:8px;border-radius:10px;background:#fff;object-fit:contain}
+.account-mfa-secret{display:block;max-width:100%;overflow-wrap:anywhere;padding:10px 12px;border-radius:9px;background:rgba(225,232,249,.68);color:#35446a;font-size:11px;letter-spacing:.07em}
+.account-mfa-verify{display:grid;gap:12px;padding:15px;border:1px solid rgba(102,121,177,.18);border-radius:14px;background:rgba(255,255,255,.58)}
+.account-mfa-verify label{display:grid;gap:7px;color:#66748f;font-size:10px;font-weight:750}
+.account-mfa-verify input{max-width:220px;min-height:44px;padding:10px 12px;border:1px solid rgba(102,121,177,.22);border-radius:10px;background:#fff;color:#233252;font-size:18px;letter-spacing:.24em;text-align:center}
+.account-mfa-actions{display:flex;flex-wrap:wrap;gap:8px}
+.account-session-list{display:grid;gap:9px}
+.account-session-item{display:flex;justify-content:space-between;gap:12px;padding:12px;border:1px solid rgba(102,121,177,.17);border-radius:12px;background:rgba(255,255,255,.5)}
+.account-session-item>div:first-child{display:grid;gap:4px;min-width:0}
+.account-session-item strong{color:#29375b;font-size:11px}
+.account-session-item span,.account-session-item time,.account-session-item small{color:#7a879d;font-size:9px}
+.account-session-meta{display:grid;justify-items:end;gap:4px;text-align:right}
+.account-session-meta>span{font-weight:800}
+.account-session-meta>span.is-current{color:#19805b}
+.account-session-meta>span.is-ended{color:#a45b4c}
+html.theme-dark .account-security-section-heading h2,body.theme-dark .account-security-section-heading h2{color:#edf4fc}
+html.theme-dark .account-mfa-factor,html.theme-dark .account-mfa-enrollment,html.theme-dark .account-mfa-verify,html.theme-dark .account-session-item,body.theme-dark .account-mfa-factor,body.theme-dark .account-mfa-enrollment,body.theme-dark .account-mfa-verify,body.theme-dark .account-session-item{background:rgba(23,36,51,.78);border-color:rgba(155,190,221,.2)}
+html.theme-dark .account-mfa-factor strong,html.theme-dark .account-mfa-enrollment h3,html.theme-dark .account-mfa-verify h3,html.theme-dark .account-session-item strong,body.theme-dark .account-mfa-factor strong,body.theme-dark .account-mfa-enrollment h3,body.theme-dark .account-mfa-verify h3,body.theme-dark .account-session-item strong{color:#e6eef9}
+html.theme-dark .account-mfa-factor span,html.theme-dark .account-session-item span,html.theme-dark .account-session-item time,html.theme-dark .account-session-item small,body.theme-dark .account-mfa-factor span,body.theme-dark .account-session-item span,body.theme-dark .account-session-item time,body.theme-dark .account-session-item small{color:#a9bbcf}
+html.theme-dark .account-mfa-verify input,body.theme-dark .account-mfa-verify input{background:#111e2c;border-color:#40566d;color:#e8f1fb}
+html.theme-dark .account-mfa-secret,body.theme-dark .account-mfa-secret{background:rgba(36,53,72,.75);color:#dce7f6}
+html.theme-dark .account-mfa-factor button,html.theme-dark .account-secondary-button,body.theme-dark .account-mfa-factor button,body.theme-dark .account-secondary-button{background:rgba(116,132,255,.14);border-color:rgba(155,172,255,.28);color:#c3cdff}
+@media(max-width:520px){.account-session-item{flex-direction:column}.account-session-meta{justify-items:start;text-align:left}.account-mfa-factor{align-items:flex-start;flex-direction:column}}
