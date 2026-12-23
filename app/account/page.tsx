@@ -5,19 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
+import { getPasswordPolicyError, getPasswordRequirements, getPasswordStrength, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/auth/password-policy";
 import "./account.css";
 
 type Profile = { full_name: string; username: string | null; website: string | null; avatar_url: string | null; is_public: boolean };
 type Mode = "signin" | "signup" | "forgot";
-function passwordPolicyError(value: string) {
-  if (value.length < 12 || value.length > 128) return "Use a password between 12 and 128 characters.";
-  if (!/[A-Z]/.test(value)) return "Add at least one capital letter (A–Z).";
-  if (!/[a-z]/.test(value)) return "Add at least one small letter (a–z).";
-  if (!/[0-9]/.test(value)) return "Add at least one number (0–9).";
-  if (!/[^A-Za-z0-9]/.test(value)) return "Add at least one special symbol.";
-  return "";
-}
-
 const reservedUsernames = new Set(["api","account","admin","about","backlinks","backlink-listings","backlink-submit","contact","faq","public-links","indexing-guide","indexnow","integrations","privacy","robots","services","site-map","terms","u","workspace","login","signup","settings","help","support","search","create","dashboard","profile","root","administrator","auth","sitemap","icon","opengraph-image","error","not-found","global-error","layout","page"]);
 
 export default function AccountPage() {
@@ -29,10 +21,14 @@ export default function AccountPage() {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
+  const [emailOtp, setEmailOtp] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -75,8 +71,12 @@ export default function AccountPage() {
       if (!session?.user) setProfile({ full_name: "", username: null, website: "", avatar_url: "", is_public: false });
     });
     const params = new URLSearchParams(window.location.search);
+    const requestedMode = params.get("mode");
+    if (requestedMode === "signin" || requestedMode === "signup" || requestedMode === "forgot") setMode(requestedMode);
     if (params.get("recovery") === "1") setRecovery(true);
     if (params.get("verified") === "1") setNotice("Email verified. You can now sign in.");
+    if (params.get("notice") === "password_updated_signin_again") { setMode("signin"); setNotice("Password updated. Please sign in again; other refresh-token sessions were revoked."); }
+    if (params.get("verification") === "pending") { setVerificationPending(true); setEmailOtp(""); setNotice("Enter the email address you used to sign up, then request a verification code."); }
     if (params.has("authError")) setError("The sign-in link could not be completed. Please try again.");
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, [supabase]);
@@ -116,25 +116,28 @@ export default function AccountPage() {
     setBusy(true); setError(""); setNotice("");
     try {
       if (mode === "signup") {
-        const passwordError = passwordPolicyError(password);
+        const passwordError = getPasswordPolicyError(password);
         if (passwordError) throw new Error(passwordError);
+        if (password !== confirmPassword) throw new Error("Your passwords do not match.");
+        if (!termsAccepted) throw new Error("Please accept the Terms of Use and acknowledge the Privacy Policy to create an account.");
         const cleanUsername = username.trim().toLowerCase();
         if (!/^[a-z0-9][a-z0-9_]{2,29}$/.test(cleanUsername)) throw new Error("Username must be 3–30 characters, start with a letter or number, and use only letters, numbers or underscores.");
         if (reservedUsernames.has(cleanUsername)) throw new Error("This username is reserved. Please choose another username.");
         const { data: usernameAvailable, error: availabilityError } = await supabase.rpc("is_indexingo_username_available", { p_username: cleanUsername });
         if (availabilityError) throw new Error("Could not verify username availability. Please try again.");
         if (usernameAvailable !== true) throw new Error("Username is unavailable or reserved. Please choose another username.");
-        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim(), username: cleanUsername }, emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?verified=1") } });
-        if (authError) throw authError;
-        if (data.user && data.session) {
-          await ensureProfile(data.user.id, name.trim(), cleanUsername);
-          setUser({ id: data.user.id, email: data.user.email });
-          setNotice("Your account is ready. Welcome to Indexingo!");
-        } else {
-          setVerificationPending(true);
-          setNotice("Check your inbox and confirm your email before signing in. You can request a fresh verification email below.");
-          setMode("signin");
+        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim(), username: cleanUsername, terms_accepted: true, terms_version: "2026-12-08", privacy_notice_version: "2026-12-08" }, emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?verified=1") } });
+        if (authError) throw new Error("We could not complete account creation. If you already have an account, sign in or use password reset.");
+        if (!data.user) throw new Error("We could not complete account creation. Please check your details and try again.");
+        if (data.session) {
+          await supabase.auth.signOut({ scope: "local" });
+          throw new Error("Email verification is not enforced by the Supabase project yet. Enable Confirm email in Supabase Authentication settings before allowing new registrations.");
         }
+        setEmailOtp("");
+        setVerificationPending(true);
+        setNotice("We sent a 6-digit verification code to your email. Enter it below to finish creating your account.");
+        setConfirmPassword("");
+        setTermsAccepted(false);
       } else if (mode === "forgot") {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?recovery=1") });
         if (resetError) throw resetError;
@@ -143,6 +146,7 @@ export default function AccountPage() {
         const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (authError) throw authError;
         if (data.session) {
+          await fetch("/api/account/sessions", { method: "POST", headers: { Authorization: "Bearer " + data.session.access_token }, cache: "no-store" }).catch(() => null);
           const adminCheck = await fetch("/api/admin/access", { headers: { Authorization: "Bearer " + data.session.access_token }, cache: "no-store" });
           const adminResult = await adminCheck.json().catch(() => ({}));
           if (adminResult.isAdminEmail || (adminCheck.ok && adminResult.isAdmin)) {
@@ -163,21 +167,100 @@ export default function AccountPage() {
       }
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Something went wrong. Please try again.";
-      if (/email not confirmed|email_not_confirmed/i.test(message)) setVerificationPending(true);
+      if (/email not confirmed|email_not_confirmed/i.test(message)) {
+        setEmailOtp("");
+        setVerificationPending(true);
+        setNotice("Your email address is not verified. Request a new 6-digit code below.");
+      }
       setError(message);
     } finally { setBusy(false); }
   }
 
   async function signInWithGoogle() {
     if (!supabase) { setError("Account service is not configured."); return; }
+    if (!termsAccepted) { setError("Please accept the Terms of Use and acknowledge the Privacy Policy before continuing with Google."); return; }
     setGoogleBusy(true); setError(""); setNotice("");
     const next = new URLSearchParams(window.location.search).get("next");
     const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/workspace";
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(safeNext), queryParams: { access_type: "offline", prompt: "select_account" } },
+      options: { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(safeNext) + "&terms_version=2026-12-08&privacy_notice_version=2026-12-08", scopes: "openid email profile", queryParams: { access_type: "offline", prompt: "select_account" } },
     });
     if (oauthError) { setError(oauthError.message); setGoogleBusy(false); }
+  }
+
+  async function verifySignupOtp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) { setError("Account service is not configured."); return; }
+    const normalizedEmail = email.trim().toLowerCase();
+    const token = emailOtp.trim();
+    if (!normalizedEmail) { setError("Enter your email address."); return; }
+    if (!/^\d{6}$/.test(token)) { setError("Enter the 6-digit code from your email."); return; }
+
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { data, error: verifyError } = await supabase.auth.verifyOtp({
+        email: normalizedEmail,
+        token,
+        type: "email",
+      });
+      if (verifyError || !data.user || !data.session) {
+        throw new Error("That code is invalid or expired. Request a new code and try again.");
+      }
+
+      const sessionToken = data.session.access_token;
+      await fetch("/api/account/sessions", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + sessionToken },
+        cache: "no-store",
+      }).catch(() => null);
+
+      const fullName = String(data.user.user_metadata?.full_name || name.trim() || "");
+      const desiredUsername = String(data.user.user_metadata?.username || username.trim().toLowerCase() || "");
+      await ensureProfile(data.user.id, fullName, desiredUsername || undefined);
+      setUser({ id: data.user.id, email: data.user.email });
+      setVerificationPending(false);
+      setEmailOtp("");
+      setNotice("Email verified. Your Indexingo account is ready.");
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/workspace");
+      router.refresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Email verification failed. Please request a new code and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function pasteSignupOtp() {
+    setError("");
+    setNotice("");
+    try {
+      if (!navigator.clipboard?.readText) throw new Error("Clipboard access is not available in this browser. Copy the code from your email and paste it into the field.");
+      const clipboardText = await navigator.clipboard.readText();
+      const digits = clipboardText.replace(/\D/g, "").slice(0, 6);
+      if (digits.length !== 6) throw new Error("No 6-digit code was found in your clipboard. Copy the code from your email first.");
+      setEmailOtp(digits);
+      setNotice("Verification code pasted. Check it, then verify your email.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not read the clipboard. Paste the code manually.");
+    }
+  }
+
+  async function copySignupOtp() {
+    setError("");
+    setNotice("");
+    if (!/^\d{6}$/.test(emailOtp)) {
+      setError("Enter the complete 6-digit code before copying it.");
+      return;
+    }
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is not available in this browser.");
+      await navigator.clipboard.writeText(emailOtp);
+      setNotice("Verification code copied to your clipboard.");
+    } catch {
+      setError("Could not copy the code. Select the 6 digits in the field and copy them manually.");
+    }
   }
 
   async function resendVerification() {
@@ -186,10 +269,9 @@ export default function AccountPage() {
     const { error: resendError } = await supabase.auth.resend({
       type: "signup",
       email: email.trim(),
-      options: { emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?verified=1") },
     });
-    if (resendError) setError(resendError.message);
-    else setNotice("A new verification email has been sent. Check your inbox and spam folder.");
+    if (resendError) setError("We could not send a new verification code. Please wait a moment and try again.");
+    else setNotice("A new 6-digit verification code has been sent. Check your inbox and spam folder.");
     setBusy(false);
   }
 
@@ -255,11 +337,24 @@ export default function AccountPage() {
     event.preventDefault();
     if (!supabase) return;
     setBusy(true); setError(""); setNotice("");
-    const passwordError = passwordPolicyError(newPassword);
+    const passwordError = getPasswordPolicyError(newPassword);
     if (passwordError) { setError(passwordError); setBusy(false); return; }
+    if (newPassword !== confirmPassword) { setError("Your passwords do not match."); setBusy(false); return; }
     const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
-    if (updateError) setError(updateError.message);
-    else { setRecovery(false); setNewPassword(""); setNotice("Your password has been updated."); }
+    if (updateError) {
+      setError("Your password could not be updated. Please request a fresh reset link and try again.");
+    } else {
+      setRecovery(false);
+      setNewPassword("");
+      setConfirmPassword("");
+      const { error: revokeError } = await supabase.auth.signOut({ scope: "global" });
+      if (revokeError) {
+        setNotice("Password updated, but all other sessions could not be confirmed as revoked. Please sign out of all sessions and sign in again.");
+      } else {
+        router.replace("/account?notice=password_updated_signin_again");
+        router.refresh();
+      }
+    }
     setBusy(false);
   }
 
@@ -285,7 +380,8 @@ export default function AccountPage() {
           {!supabase ? <div className="account-empty"><h2>Account setup required</h2><p>Supabase public URL and publishable key are not available in this deployment.</p></div> :
           recovery ? <form className="account-form" onSubmit={updatePassword}>
             <span className="account-kicker">SECURITY</span><h2>Choose a new password</h2>
-            <label>New password<div className="account-password-field"><input type={showNewPassword ? "text" : "password"} minLength={12} maxLength={128} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowNewPassword(value=>!value)} aria-label={showNewPassword ? "Hide password" : "Show password"} title={showNewPassword ? "Hide password" : "Show password"}>{showNewPassword ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>}</button></div><span className="field-hint">At least 12 characters, including uppercase, lowercase, a number and a special symbol.</span></label>
+            <label>New password<div className="account-password-field"><input type={showNewPassword ? "text" : "password"} minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowNewPassword(value=>!value)} aria-label={showNewPassword ? "Hide password" : "Show password"} title={showNewPassword ? "Hide password" : "Show password"}>{showNewPassword ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>}</button></div><span className="field-hint">At least 12 characters, including uppercase, lowercase, a number and a special symbol.</span></label>
+            <label>Confirm new password<div className="account-password-field"><input type={showConfirmPassword ? "text" : "password"} minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowConfirmPassword(value=>!value)} aria-label={showConfirmPassword ? "Hide password" : "Show password"}>{showConfirmPassword ? "Hide" : "Show"}</button></div></label>
             <button className="account-primary" disabled={busy}>{busy ? "Updating…" : "Update password"}</button>
           </form> :
           user ? <div className="profile-view">
@@ -298,25 +394,47 @@ export default function AccountPage() {
               <label>Profile photo <span className="field-hint">Upload JPG, PNG or WebP · automatically compressed to 50 KB or less. Image URLs cannot be entered manually.</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploadingAvatar} onChange={e=>{void uploadAvatar(e.currentTarget.files?.[0]);e.currentTarget.value="";}}/>{uploadingAvatar && <span className="field-hint">Compressing and uploading image…</span>}</label>{profile.avatar_url && <div className="profile-avatar-preview"><img src={profile.avatar_url} alt="Uploaded profile photo" width="88" height="88"/><button type="button" onClick={()=>setProfile(current=>({...current,avatar_url:null}))}>Remove photo</button></div>}
               <button className="account-primary" disabled={saving}>{saving ? "Saving profile…" : "Save profile changes"}</button>
             </form>
-            <div className="account-shortcuts"><Link href="/account/profile">Complete profile & privacy settings ↗</Link><Link href="/workspace">Open URL audit workspace ↗</Link><Link href="/account/security">Security & password ↗</Link><Link href="/indexing-guide">Read indexing guide ↗</Link>{isAdmin && <Link href="/admin">Open Admin Dashboard ↗</Link>}</div>
+            <div className="account-shortcuts"><Link href="/account/profile">Complete profile ↗</Link><Link href="/account/privacy">Privacy centre & data requests ↗</Link><Link href="/workspace">Open URL audit workspace ↗</Link><Link href="/account/security">Security & password ↗</Link><Link href="/indexing-guide">Read indexing guide ↗</Link>{isAdmin && <Link href="/admin">Open Admin Dashboard ↗</Link>}</div>
           </div> :
           <div className="auth-layout">
             <div className="auth-aside"><span className="account-kicker">MEMBER ACCESS</span><h2>Make better SEO decisions with a workspace that remembers you.</h2><ul><li>Personal profile and account settings</li><li>Google Search Console workflow access</li><li>One place for your SEO tools</li></ul><div className="auth-note">Your account details are protected by Supabase authentication and row-level database access rules.</div></div>
             <div className="auth-box">
-              <div className="auth-tabs"><button className={mode==="signin"?"active":""} onClick={()=>{setMode("signin");setError("");setNotice("");}}>Sign in</button><button className={mode==="signup"?"active":""} onClick={()=>{setMode("signup");setError("");setNotice("");}}>Create account</button></div>
+              {!verificationPending && <div className="auth-tabs"><button type="button" className={mode==="signin"?"active":""} onClick={()=>{setMode("signin");setConfirmPassword("");setTermsAccepted(false);setError("");setNotice("");}}>Sign in</button><button type="button" className={mode==="signup"?"active":""} onClick={()=>{setMode("signup");setConfirmPassword("");setTermsAccepted(false);setError("");setNotice("");}}>Create account</button></div>}
+              {verificationPending ? (
+                <form className="account-form email-otp-form" onSubmit={verifySignupOtp}>
+                  <span className="account-kicker">EMAIL VERIFICATION</span>
+                  <h2>Verify your email</h2>
+                  <p className="email-otp-copy">Enter the 6-digit verification code sent to your email address to finish creating your Indexingo account.</p>
+                  <label>Email address<input type="email" value={email} onChange={event=>setEmail(event.target.value)} autoComplete="email" required/></label>
+                  <label>6-digit verification code<input type="text" value={emailOtp} onChange={event=>setEmailOtp(event.target.value.replace(/\D/g,"").slice(0,6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} placeholder="000000" aria-describedby="email-otp-hint" required/></label>
+                  <span className="email-otp-hint" id="email-otp-hint">Use the newest code from your inbox. Never share this code with anyone.</span>
+                  <div className="email-otp-tools">
+                    <button type="button" className="email-otp-tool-button" onClick={pasteSignupOtp} disabled={busy}>Paste code</button>
+                    <button type="button" className="email-otp-tool-button" onClick={copySignupOtp} disabled={busy || emailOtp.length !== 6}>Copy code</button>
+                  </div>
+                  <button className="account-primary" disabled={busy || emailOtp.length !== 6}>{busy ? "Verifying…" : "Verify email & continue"}</button>
+                </form>
+              ) : (
               <form className="account-form" onSubmit={submitAuth}>
                 <h2>{mode==="signup"?"Create your account":mode==="forgot"?"Reset your password":"Welcome back"}</h2>
                 {mode==="signup" && <label>Full name<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" maxLength={80} required/></label>}
                 {mode==="signup" && <label>Username <span className="field-hint">This becomes your public profile URL: /username</span><input value={username} onChange={e=>setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,""))} autoComplete="username" minLength={3} maxLength={30} placeholder="your_username" required/></label>}
                 <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label>
-                {mode!=="forgot" && <label>Password<div className="account-password-field"><input type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} minLength={mode==="signup"?12:1} maxLength={128} autoComplete={mode==="signup"?"new-password":"current-password"} required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>{showPassword ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>}</button></div>{mode==="signup" && <span className="field-hint">12+ characters with uppercase, lowercase, a number and a special symbol.</span>}</label>}
+                {mode!=="forgot" && <label>Password<div className="account-password-field"><input type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} minLength={mode==="signup"?PASSWORD_MIN_LENGTH:1} maxLength={PASSWORD_MAX_LENGTH} autoComplete={mode==="signup"?"new-password":"current-password"} required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>{showPassword ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>}</button></div>{mode==="signup" && <span className="field-hint">12+ characters with uppercase, lowercase, a number and a special symbol.</span>}</label>}
+                {mode==="signup" && <>
+                  <label>Confirm password<div className="account-password-field"><input type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} autoComplete="new-password" required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowConfirmPassword(value=>!value)} aria-label={showConfirmPassword ? "Hide password" : "Show password"}>{showConfirmPassword ? "Hide" : "Show"}</button></div></label>
+                  <div className="account-password-strength" aria-live="polite"><div><span>Password strength</span><strong>{getPasswordStrength(password).label}</strong></div><div className="account-password-strength-track" aria-hidden="true">{[1,2,3,4,5].map(level=><span key={level} className={getPasswordStrength(password).score>=level?"is-filled":""}/>)}</div><ul>{getPasswordRequirements(password).map(requirement=><li key={requirement.label} className={requirement.passed?"is-passed":""}>{requirement.passed?"✓":"○"} {requirement.label}</li>)}</ul></div>
+                </>}
+                {mode !== "forgot" && <label className="account-consent-check"><input type="checkbox" checked={termsAccepted} onChange={e=>setTermsAccepted(e.target.checked)} required={mode === "signup"}/><span>I agree to the <Link href="/terms">Terms of Use</Link> and acknowledge the <Link href="/privacy">Privacy Policy</Link>. This acknowledgement is required for Google authentication and new account registration.</span></label>}
                 {mode==="signin" && <button type="button" className="forgot-link" onClick={()=>{setMode("forgot");setError("");setNotice("");}}>Forgot password?</button>}
                 <button className="account-primary" disabled={busy}>{busy ? "Please wait…" : mode==="signup"?"Create account":mode==="forgot"?"Send reset link":"Sign in securely"}</button>
               </form>
-              {mode !== "forgot" && <button type="button" className="account-google-button" onClick={signInWithGoogle} disabled={googleBusy || busy}>{googleBusy ? "Connecting to Google…" : "Continue with Google"}</button>}
-              {verificationPending && <button type="button" className="back-link" onClick={resendVerification} disabled={busy}>{busy ? "Sending…" : "Resend verification email"}</button>}
-              {mode==="forgot" && <button className="back-link" onClick={()=>setMode("signin")}>← Back to sign in</button>}
-              <p className="auth-terms">By continuing, you agree to our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</p><p className="auth-terms"><Link href="/admin/login">Administrator login ↗</Link></p>
+              )}
+              {!verificationPending && mode !== "forgot" && <button type="button" className="account-google-button" onClick={signInWithGoogle} disabled={googleBusy || busy || !termsAccepted}>{googleBusy ? "Connecting to Google…" : "Continue with Google"}</button>}
+              {verificationPending && <button type="button" className="back-link" onClick={resendVerification} disabled={busy}>{busy ? "Sending…" : "Resend verification code"}</button>}
+              {verificationPending && <button type="button" className="back-link" onClick={()=>{setVerificationPending(false);setEmailOtp("");setError("");setNotice("");setMode("signup");}}>← Back to sign up</button>}
+              {!verificationPending && mode==="forgot" && <button type="button" className="back-link" onClick={()=>setMode("signin")}>← Back to sign in</button>}
+              {!verificationPending && <p className="auth-terms">By signing in, you confirm that your account is governed by our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>}<p className="auth-terms"><Link href="/admin/login">Administrator login ↗</Link></p>
             </div>
           </div>}
           {error && <p className="account-message error" role="alert">{error}</p>}

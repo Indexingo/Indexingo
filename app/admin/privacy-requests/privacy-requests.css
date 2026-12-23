@@ -1,0 +1,48 @@
+.privacy-admin-panel{display:grid;gap:18px}
+.privacy-admin-heading{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.privacy-admin-heading h2{margin:6px 0 0;color:#233052;font:650 24px 'Space Grotesk',ui-sans-serif,system-ui}
+.privacy-admin-heading>a{font-size:11px;font-weight:750;color:#4958c8}
+.privacy-admin-list{display:grid;gap:14px}
+.privacy-admin-item{display:grid;gap:12px;padding:18px;border:1px solid rgba(119,139,187,.2);border-radius:16px;background:rgba(248,250,255,.78)}
+.privacy-admin-title{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.privacy-admin-title>div{display:grid;gap:5px;min-width:0}
+.privacy-admin-title strong{font-size:13px;color:#243252}
+.privacy-admin-title span{font-size:10px;color:#71809a;overflow-wrap:anywhere}
+.privacy-admin-status{padding:5px 9px;border-radius:999px;background:#e8edff;color:#4254c5;font-size:9px!important;font-weight:800;text-transform:capitalize;white-space:nowrap}
+.privacy-admin-status.status-completed{background:#e4f6ed;color:#23774f}
+.privacy-admin-status.status-declined{background:#fff0ec;color:#a94d3b}
+.privacy-admin-details{margin:0;color:#52627f;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.privacy-admin-item>small{color:#8792a8;font-size:9px;overflow-wrap:anywhere}
+.privacy-admin-existing-note{margin:0;padding:10px 12px;border-radius:9px;background:rgba(226,234,249,.68);color:#65728b;font-size:10px;line-height:1.6}
+.privacy-admin-controls{display:grid;grid-template-columns:minmax(150px,.32fr) minmax(220px,1fr);gap:12px;align-items:end}
+.privacy-admin-controls label{display:grid;gap:6px;color:#66748f;font-size:10px;font-weight:750}
+.privacy-admin-controls select,.privacy-admin-controls textarea{width:100%;min-height:42px;padding:10px 12px;border:1px solid rgba(102,121,177,.22);border-radius:9px;background:#fff;color:#263452;font:11px ui-sans-serif,system-ui}
+.privacy-admin-controls textarea{resize:vertical;line-height:1.5}
+.privacy-admin-controls .account-primary{grid-column:1/-1}
+html.theme-dark .privacy-admin-heading h2,body.theme-dark .privacy-admin-heading h2{color:#edf4fc}
+html.theme-dark .privacy-admin-item,body.theme-dark .privacy-admin-item{background:rgba(23,36,51,.78);border-color:rgba(155,190,221,.2)}
+html.theme-dark .privacy-admin-title strong,body.theme-dark .privacy-admin-title strong{color:#e6eef9}
+html.theme-dark .privacy-admin-title span,body.theme-dark .privacy-admin-title span{color:#a9bbcf}
+html.theme-dark .privacy-admin-details,body.theme-dark .privacy-admin-details{color:#bbc9d9}
+html.theme-dark .privacy-admin-existing-note,body.theme-dark .privacy-admin-existing-note{background:rgba(36,53,72,.75);color:#aebfd1}
+html.theme-dark .privacy-admin-controls select,html.theme-dark .privacy-admin-controls textarea,body.theme-dark .privacy-admin-controls select,body.theme-dark .privacy-admin-controls textarea{background:#111e2c;border-color:#40566d;color:#e8f1fb}
+@media(max-width:620px){.privacy-admin-heading,.privacy-admin-title{align-items:stretch;flex-direction:column}.privacy-admin-controls{grid-template-columns:1fr}.privacy-admin-controls .account-primary{grid-column:auto}}
+
+.privacy-erasure-check{display:grid;gap:10px;padding:12px;border:1px solid rgba(111,127,175,.2);border-radius:12px;background:rgba(245,248,255,.7)}
+.privacy-erasure-results{display:grid;gap:9px}
+.privacy-erasure-results>strong{color:#344364;font-size:11px}
+.privacy-erasure-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px;border-radius:9px;background:rgba(255,255,255,.76)}
+.privacy-erasure-row>div:first-child{display:grid;gap:4px;min-width:0}
+.privacy-erasure-row b{font-size:10px;color:#334260}
+.privacy-erasure-row span{font-size:9px;line-height:1.5;color:#7c879b}
+.privacy-erasure-count{display:grid;justify-items:end;flex:0 0 auto}
+.privacy-erasure-count strong{font-size:14px;color:#3b4d73}
+.privacy-erasure-count span{color:#a45b4c;font-weight:800}
+.privacy-erasure-results>p{margin:0;font-size:10px;line-height:1.6;color:#80634d}
+html.theme-dark .privacy-erasure-check,body.theme-dark .privacy-erasure-check{background:rgba(23,36,51,.7);border-color:rgba(155,190,221,.2)}
+html.theme-dark .privacy-erasure-results>strong,body.theme-dark .privacy-erasure-results>strong{color:#e2ebf7}
+html.theme-dark .privacy-erasure-row,body.theme-dark .privacy-erasure-row{background:rgba(36,53,72,.7)}
+html.theme-dark .privacy-erasure-row b,body.theme-dark .privacy-erasure-row b{color:#e2ebf7}
+html.theme-dark .privacy-erasure-row span,body.theme-dark .privacy-erasure-row span{color:#a6b7cb}
+html.theme-dark .privacy-erasure-count strong,body.theme-dark .privacy-erasure-count strong{color:#d9e6f9}
+html.theme-dark .privacy-erasure-results>p,body.theme-dark .privacy-erasure-results>p{color:#dbb58b}
