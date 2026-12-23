@@ -125,7 +125,7 @@ export default function AccountPage() {
         if (availabilityError) throw new Error("Could not verify username availability. Please try again.");
         if (usernameAvailable !== true) throw new Error("Username is unavailable or reserved. Please choose another username.");
         const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim(), username: cleanUsername, terms_accepted: true, terms_version: "2026-12-08", privacy_notice_version: "2026-12-08" }, emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?verified=1") } });
-        if (authError) throw authError;
+        if (authError) throw new Error("We could not complete account creation. If you already have an account, sign in or use password reset.");
         if (data.user && data.session) {
           await ensureProfile(data.user.id, name.trim(), cleanUsername);
           setUser({ id: data.user.id, email: data.user.email });
@@ -134,6 +134,8 @@ export default function AccountPage() {
           setVerificationPending(true);
           setNotice("Check your inbox and confirm your email before signing in. You can request a fresh verification email below.");
           setMode("signin");
+          setConfirmPassword("");
+          setTermsAccepted(false);
         }
       } else if (mode === "forgot") {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?recovery=1") });
@@ -321,7 +323,7 @@ export default function AccountPage() {
                 {mode==="signin" && <button type="button" className="forgot-link" onClick={()=>{setMode("forgot");setError("");setNotice("");}}>Forgot password?</button>}
                 <button className="account-primary" disabled={busy}>{busy ? "Please wait…" : mode==="signup"?"Create account":mode==="forgot"?"Send reset link":"Sign in securely"}</button>
               </form>
-              {mode !== "forgot" && <button type="button" className="account-google-button" onClick={signInWithGoogle} disabled={googleBusy || busy || (mode === "signup" && !termsAccepted)}>{googleBusy ? "Connecting to Google…" : "Continue with Google"}</button>}
+              {mode === "signup" && <button type="button" className="account-google-button" onClick={signInWithGoogle} disabled={googleBusy || busy || !termsAccepted}>{googleBusy ? "Connecting to Google…" : "Continue with Google"}</button>}
               {verificationPending && <button type="button" className="back-link" onClick={resendVerification} disabled={busy}>{busy ? "Sending…" : "Resend verification email"}</button>}
               {mode==="forgot" && <button className="back-link" onClick={()=>setMode("signin")}>← Back to sign in</button>}
               <p className="auth-terms">By continuing, you agree to our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</p><p className="auth-terms"><Link href="/admin/login">Administrator login ↗</Link></p>
