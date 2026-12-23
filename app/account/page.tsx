@@ -21,6 +21,7 @@ export default function AccountPage() {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
+  const [emailOtp, setEmailOtp] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -75,7 +76,7 @@ export default function AccountPage() {
     if (params.get("recovery") === "1") setRecovery(true);
     if (params.get("verified") === "1") setNotice("Email verified. You can now sign in.");
     if (params.get("notice") === "password_updated_signin_again") { setMode("signin"); setNotice("Password updated. Please sign in again; other refresh-token sessions were revoked."); }
-    if (params.get("verification") === "pending") { setVerificationPending(true); setNotice("Enter your email address below to request a fresh verification link."); }
+    if (params.get("verification") === "pending") { setVerificationPending(true); setEmailOtp(""); setNotice("Enter the email address you used to sign up, then request a verification code."); }
     if (params.has("authError")) setError("The sign-in link could not be completed. Please try again.");
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, [supabase]);
@@ -127,18 +128,16 @@ export default function AccountPage() {
         if (usernameAvailable !== true) throw new Error("Username is unavailable or reserved. Please choose another username.");
         const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim(), username: cleanUsername, terms_accepted: true, terms_version: "2026-12-08", privacy_notice_version: "2026-12-08" }, emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?verified=1") } });
         if (authError) throw new Error("We could not complete account creation. If you already have an account, sign in or use password reset.");
-        if (data.user && data.session) {
-          await fetch("/api/account/sessions", { method: "POST", headers: { Authorization: "Bearer " + data.session.access_token }, cache: "no-store" }).catch(() => null);
-          await ensureProfile(data.user.id, name.trim(), cleanUsername);
-          setUser({ id: data.user.id, email: data.user.email });
-          setNotice("Your account is ready. Welcome to Indexingo!");
-        } else {
-          setVerificationPending(true);
-          setNotice("Check your inbox and confirm your email before signing in. You can request a fresh verification email below.");
-          setMode("signin");
-          setConfirmPassword("");
-          setTermsAccepted(false);
+        if (!data.user) throw new Error("We could not complete account creation. Please check your details and try again.");
+        if (data.session) {
+          await supabase.auth.signOut({ scope: "local" });
+          throw new Error("Email verification is not enforced by the Supabase project yet. Enable Confirm email in Supabase Authentication settings before allowing new registrations.");
         }
+        setEmailOtp("");
+        setVerificationPending(true);
+        setNotice("We sent a 6-digit verification code to your email. Enter it below to finish creating your account.");
+        setConfirmPassword("");
+        setTermsAccepted(false);
       } else if (mode === "forgot") {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?recovery=1") });
         if (resetError) throw resetError;
@@ -168,7 +167,11 @@ export default function AccountPage() {
       }
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Something went wrong. Please try again.";
-      if (/email not confirmed|email_not_confirmed/i.test(message)) setVerificationPending(true);
+      if (/email not confirmed|email_not_confirmed/i.test(message)) {
+        setEmailOtp("");
+        setVerificationPending(true);
+        setNotice("Your email address is not verified. Request a new 6-digit code below.");
+      }
       setError(message);
     } finally { setBusy(false); }
   }
@@ -186,16 +189,58 @@ export default function AccountPage() {
     if (oauthError) { setError(oauthError.message); setGoogleBusy(false); }
   }
 
+  async function verifySignupOtp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) { setError("Account service is not configured."); return; }
+    const normalizedEmail = email.trim().toLowerCase();
+    const token = emailOtp.trim();
+    if (!normalizedEmail) { setError("Enter your email address."); return; }
+    if (!/^\\d{6}$/.test(token)) { setError("Enter the 6-digit code from your email."); return; }
+
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { data, error: verifyError } = await supabase.auth.verifyOtp({
+        email: normalizedEmail,
+        token,
+        type: "email",
+      });
+      if (verifyError || !data.user || !data.session) {
+        throw new Error("That code is invalid or expired. Request a new code and try again.");
+      }
+
+      const sessionToken = data.session.access_token;
+      await fetch("/api/account/sessions", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + sessionToken },
+        cache: "no-store",
+      }).catch(() => null);
+
+      const fullName = String(data.user.user_metadata?.full_name || name.trim() || "");
+      const desiredUsername = String(data.user.user_metadata?.username || username.trim().toLowerCase() || "");
+      await ensureProfile(data.user.id, fullName, desiredUsername || undefined);
+      setUser({ id: data.user.id, email: data.user.email });
+      setVerificationPending(false);
+      setEmailOtp("");
+      setNotice("Email verified. Your Indexingo account is ready.");
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/workspace");
+      router.refresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Email verification failed. Please request a new code and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function resendVerification() {
     if (!supabase || !email.trim()) { setError("Enter your email address first."); return; }
     setBusy(true); setError(""); setNotice("");
     const { error: resendError } = await supabase.auth.resend({
       type: "signup",
       email: email.trim(),
-      options: { emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?verified=1") },
     });
-    if (resendError) setError(resendError.message);
-    else setNotice("A new verification email has been sent. Check your inbox and spam folder.");
+    if (resendError) setError("We could not send a new verification code. Please wait a moment and try again.");
+    else setNotice("A new 6-digit verification code has been sent. Check your inbox and spam folder.");
     setBusy(false);
   }
 
@@ -323,7 +368,18 @@ export default function AccountPage() {
           <div className="auth-layout">
             <div className="auth-aside"><span className="account-kicker">MEMBER ACCESS</span><h2>Make better SEO decisions with a workspace that remembers you.</h2><ul><li>Personal profile and account settings</li><li>Google Search Console workflow access</li><li>One place for your SEO tools</li></ul><div className="auth-note">Your account details are protected by Supabase authentication and row-level database access rules.</div></div>
             <div className="auth-box">
-              <div className="auth-tabs"><button type="button" className={mode==="signin"?"active":""} onClick={()=>{setMode("signin");setConfirmPassword("");setTermsAccepted(false);setError("");setNotice("");}}>Sign in</button><button type="button" className={mode==="signup"?"active":""} onClick={()=>{setMode("signup");setConfirmPassword("");setTermsAccepted(false);setError("");setNotice("");}}>Create account</button></div>
+              {!verificationPending && <div className="auth-tabs"><button type="button" className={mode==="signin"?"active":""} onClick={()=>{setMode("signin");setConfirmPassword("");setTermsAccepted(false);setError("");setNotice("");}}>Sign in</button><button type="button" className={mode==="signup"?"active":""} onClick={()=>{setMode("signup");setConfirmPassword("");setTermsAccepted(false);setError("");setNotice("");}}>Create account</button></div>}
+              {verificationPending ? (
+                <form className="account-form email-otp-form" onSubmit={verifySignupOtp}>
+                  <span className="account-kicker">EMAIL VERIFICATION</span>
+                  <h2>Verify your email</h2>
+                  <p className="email-otp-copy">Enter the 6-digit verification code sent to your email address to finish creating your Indexingo account.</p>
+                  <label>Email address<input type="email" value={email} onChange={event=>setEmail(event.target.value)} autoComplete="email" required/></label>
+                  <label>6-digit verification code<input type="text" value={emailOtp} onChange={event=>setEmailOtp(event.target.value.replace(/\\D/g,"").slice(0,6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} placeholder="000000" aria-describedby="email-otp-hint" required/></label>
+                  <span className="email-otp-hint" id="email-otp-hint">Use the latest code from your inbox. Never share this code with anyone.</span>
+                  <button className="account-primary" disabled={busy || emailOtp.length !== 6}>{busy ? "Verifying…" : "Verify email & continue"}</button>
+                </form>
+              ) : (
               <form className="account-form" onSubmit={submitAuth}>
                 <h2>{mode==="signup"?"Create your account":mode==="forgot"?"Reset your password":"Welcome back"}</h2>
                 {mode==="signup" && <label>Full name<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" maxLength={80} required/></label>}
@@ -338,10 +394,12 @@ export default function AccountPage() {
                 {mode==="signin" && <button type="button" className="forgot-link" onClick={()=>{setMode("forgot");setError("");setNotice("");}}>Forgot password?</button>}
                 <button className="account-primary" disabled={busy}>{busy ? "Please wait…" : mode==="signup"?"Create account":mode==="forgot"?"Send reset link":"Sign in securely"}</button>
               </form>
-              {mode !== "forgot" && <button type="button" className="account-google-button" onClick={signInWithGoogle} disabled={googleBusy || busy || !termsAccepted}>{googleBusy ? "Connecting to Google…" : "Continue with Google"}</button>}
-              {verificationPending && <button type="button" className="back-link" onClick={resendVerification} disabled={busy}>{busy ? "Sending…" : "Resend verification email"}</button>}
-              {mode==="forgot" && <button className="back-link" onClick={()=>setMode("signin")}>← Back to sign in</button>}
-              <p className="auth-terms">By signing in, you confirm that your account is governed by our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</p><p className="auth-terms"><Link href="/admin/login">Administrator login ↗</Link></p>
+              )}
+              {!verificationPending && mode !== "forgot" && <button type="button" className="account-google-button" onClick={signInWithGoogle} disabled={googleBusy || busy || !termsAccepted}>{googleBusy ? "Connecting to Google…" : "Continue with Google"}</button>}
+              {verificationPending && <button type="button" className="back-link" onClick={resendVerification} disabled={busy}>{busy ? "Sending…" : "Resend verification code"}</button>}
+              {verificationPending && <button type="button" className="back-link" onClick={()=>{setVerificationPending(false);setEmailOtp("");setError("");setNotice("");setMode("signup");}}>← Back to sign up</button>}
+              {!verificationPending && mode==="forgot" && <button type="button" className="back-link" onClick={()=>setMode("signin")}>← Back to sign in</button>}
+              {!verificationPending && <p className="auth-terms">By signing in, you confirm that your account is governed by our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>}<p className="auth-terms"><Link href="/admin/login">Administrator login ↗</Link></p>
             </div>
           </div>}
           {error && <p className="account-message error" role="alert">{error}</p>}
