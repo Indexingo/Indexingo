@@ -16,6 +16,7 @@ export default function AdminPage() {
  <Link className="admin-tile" href="/admin/backlinks"><b>Backlink Moderation ↗</b><span>Review member submissions and approve or reject public listings.</span></Link>
  <Link className="admin-tile" href="/admin/profiles"><b>Member Profiles ↗</b><span>Review public and private member profiles and open their public URLs.</span></Link>
  <Link className="admin-tile" href="/admin/users"><b>User Management ↗</b><span>Review accounts, roles and access status with audited role changes.</span></Link>
+ <Link className="admin-tile" href="/admin/privacy-requests"><b>Privacy Requests ↗</b><span>Review personal-data access, correction, erasure and grievance requests.</span></Link>
  <Link className="admin-tile" href="/admin/billing"><b>Billing & Invoices ↗</b><span>Review customer records, subscriptions and invoice history.</span></Link>
  <Link className="admin-tile" href="/admin/audits"><b>Audit History ↗</b><span>Inspect real saved audit runs and their processing status.</span></Link>
  <Link className="admin-tile" href="/admin/profile"><b>Admin Profile ↗</b><span>View your administrator account and secure session controls.</span></Link>
