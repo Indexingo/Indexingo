@@ -152,3 +152,25 @@ html.theme-dark .profile-link-row a{color:#b9d9f5}html.theme-dark .profile-link-
 html.theme-dark .account-password-field .password-visibility-toggle{background:#25364a;border-color:#40556d;color:#dceafa;}
 
 .account-password-field .password-visibility-toggle svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;}
+
+/* Authentication form feedback */
+.account-password-strength{display:grid;gap:8px;padding:12px;border:1px solid rgba(102,121,177,.18);border-radius:12px;background:rgba(232,238,251,.55);color:#687590}
+.account-password-strength>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:10px}
+.account-password-strength strong{color:#3544bd;font-weight:800}
+.account-password-strength-track{display:flex;gap:4px}
+.account-password-strength-track span{height:5px;flex:1;border-radius:99px;background:rgba(111,127,165,.2)}
+.account-password-strength-track span.is-filled{background:linear-gradient(90deg,#6374f2,#278db6)}
+.account-password-strength ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px;list-style:none;padding:0;margin:0}
+.account-password-strength li{font-size:9px;color:#8791a7}
+.account-password-strength li.is-passed{color:#20805d;font-weight:700}
+.auth-box .account-consent-check{display:flex;grid-template-columns:none;align-items:flex-start;gap:9px;font-size:10px;line-height:1.6;font-weight:550;color:#687590;cursor:pointer}
+.auth-box .account-consent-check input[type="checkbox"]{width:16px;min-width:16px;min-height:16px;height:16px;margin:2px 0 0;padding:0;flex:0 0 16px;accent-color:#5264dc}
+.auth-box .account-consent-check span{display:block}
+.auth-box .account-consent-check a{color:#4052c5;text-decoration:underline;text-underline-offset:2px}
+html.theme-dark .account-password-strength{background:rgba(31,48,68,.8);border-color:rgba(155,190,221,.2);color:#b5c5d9}
+html.theme-dark .account-password-strength strong{color:#b9c7ff}
+html.theme-dark .account-password-strength li{color:#9aacc1}
+html.theme-dark .account-password-strength li.is-passed{color:#77d3a8}
+html.theme-dark .auth-box .account-consent-check{color:#afc0d4}
+html.theme-dark .auth-box .account-consent-check a{color:#b9c7ff}
+@media(max-width:460px){.account-password-strength ul{grid-template-columns:1fr}}
