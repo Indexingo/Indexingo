@@ -92,7 +92,6 @@ export default function AccountPrivacyPage() {
         user_id: userId,
         request_type: requestType,
         details: cleanDetails,
-        status: "received",
       });
       if (insertError) throw new Error("Your request could not be submitted. Please retry or contact privacy support.");
       setDetails("");
