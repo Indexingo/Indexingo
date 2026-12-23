@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import AccountMfaManager from "@/components/account-mfa-manager";
+import AccountSessionHistory from "@/components/account-session-history";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -32,9 +34,17 @@ export default function AccountSecurityPage() {
     } else {
       setPassword("");
       setConfirm("");
+      const { data: { session } } = await client.auth.getSession();
+      if (session) {
+        await fetch("/api/account/sessions", {
+          method: "DELETE",
+          headers: { Authorization: "Bearer " + session.access_token },
+          cache: "no-store",
+        }).catch(() => null);
+      }
       const { error: revokeError } = await client.auth.signOut({ scope: "global" });
       if (revokeError) {
-        setMessage("Password updated, but all other sessions could not be confirmed as revoked. Please use “Sign out of all sessions” and sign in again.");
+        setMessage("Password updated, but Supabase could not confirm global sign-out. Please use “Sign out of all sessions” and sign in again.");
       } else {
         router.replace("/account?notice=password_updated_signin_again");
         router.refresh();
@@ -47,6 +57,14 @@ export default function AccountSecurityPage() {
     const client = getSupabaseBrowserClient();
     if (!client) return;
     setBusy(true);
+    const { data: { session } } = await client.auth.getSession();
+    if (session) {
+      await fetch("/api/account/sessions", {
+        method: "DELETE",
+        headers: { Authorization: "Bearer " + session.access_token },
+        cache: "no-store",
+      }).catch(() => null);
+    }
     const { error: signOutError } = await client.auth.signOut({ scope: "global" });
     setBusy(false);
     if (signOutError) { setError(signOutError.message); return; }
@@ -65,6 +83,8 @@ export default function AccountSecurityPage() {
     </form>
     {message && <p className="account-message success" role="status">{message}</p>}
     {error && <p className="account-message error" role="alert">{error}</p>}
+    <AccountMfaManager />
+    <AccountSessionHistory />
     <div className="account-shortcuts"><button type="button" onClick={signOutEverywhere} disabled={busy}>Sign out of all sessions</button><Link href="/account">Back to profile ↗</Link></div>
     </section>
   </div></main>;
