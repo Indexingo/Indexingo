@@ -22,7 +22,8 @@ The existing authentication flow was extended rather than replaced.
 | `/forgot-password` | Opens the password recovery form |
 | `/reset-password` | Opens the recovery-session password update form |
 | `/verify-email` | Opens the verification resend state |
-| `/account/security` | Password change and global sign-out |
+| `/account/security` | Password change, TOTP MFA enrollment/removal, recent session history and global sign-out |
+| `/account/mfa` | TOTP challenge for accounts with a verified second factor |
 | `/account/privacy` | Member privacy-request centre |
 | `/auth/callback` | PKCE code exchange, safe local redirect and OAuth consent-event recording |
 
@@ -39,7 +40,10 @@ Authentication and account routes are excluded from crawling. Profile, security 
 - OAuth callback validates the redirect as a relative local path, exchanges the PKCE code server-side and applies no-store/noindex headers.
 - Supabase Auth creates and manages password hashes and sessions; no custom password hashing is introduced.
 - Existing global sign-out action remains available in account security.
-- Middleware protects account profile, security and privacy routes.
+- Middleware protects account profile, security, privacy and MFA routes; it redirects accounts with enrolled TOTP factors to the AAL2 challenge before protected account/workspace/admin routes.
+- TOTP MFA enrollment, challenge, verification and factor removal are implemented using Supabase Auth.
+- Recent browser-session activity is recorded in `account_sessions` under user-scoped RLS. This is app-observed activity, not a provider-authoritative inventory of every live refresh token.
+- An authenticated JSON data export is available from `/account/privacy` and `/api/account/data-export`; it includes the account-owned records listed in the route allowlist and warns if a table cannot be read or exceeds the export cap.
 - New consent events and personal-data requests use RLS and user ownership checks.
 - Members can read only their own consent events; direct consent-event inserts are revoked. Google consent is recorded through a narrowly scoped RPC that derives the user from `auth.uid()`, and email signup uses the Auth-user trigger.
 - Members cannot write review status or internal admin notes to privacy-request records.
@@ -55,6 +59,7 @@ The following migrations have been applied to the existing Supabase project and 
 - `20261223145848_add_admin_privacy_request_workflow.sql`
 - `20261223150005_harden_privacy_request_column_grants.sql`
 - `20261223151253_restrict_consent_events_to_trusted_flows.sql`
+- `20261223152521_create_account_sessions.sql`
 
 The new tables are `account_consent_events` and `data_principal_requests`. Both have RLS enabled. Member-side access is limited to the current user's rows. The privacy-request table grants members only the columns needed to submit and view their own requests; internal review columns are excluded from member grants.
 
@@ -130,6 +135,18 @@ Members can submit access/export, correction, erasure, consent-withdrawal and gr
 
 An erasure request is a request for review, not an immediate account-deletion operation. The project still needs a documented retention review and a verified operational process for fulfilling or declining erasure requests where applicable.
 
+## External configuration blockers verified
+
+- Vercel production has its Supabase URL and publishable/legacy anon keys configured. The authentication-hardening Preview branch has its own branch-scoped Supabase URL, publishable key and legacy anon key. The scheduled recheck endpoint has separately generated sensitive `CRON_SECRET` values for production and the Preview branch.
+- No `INDEXINGO_ADMIN_EMAILS` variable was present in the Vercel project's listed environment variables. Add only the actual verified owner email after the corresponding Supabase Auth account is confirmed and the first owner membership has been safely bootstrapped.
+- Supabase Auth Google provider credentials and custom SMTP settings are not exposed by the connected Supabase tools. They still require the Google OAuth Client ID/Secret and a verified SMTP sender/domain and credentials from the chosen mail provider. Do not put provider secrets in GitHub or client-side Vercel variables.
+- Supabase's built-in SMTP service on Free projects is limited to pre-authorised team addresses and a current limit of two emails per hour; it is not suitable for public production signup/recovery delivery. Custom SMTP is supported on Free plans according to current Supabase documentation.
+- Google's app identity-only login request currently asks for `openid email profile`. Any separate Google API integration that requests sensitive or restricted scopes requires a separate scope review and may require Google's OAuth verification.
+
+## India DPDP readiness note (as at 23 December 2026)
+
+The DPDP Rules, 2025 were notified on 13 November 2025 with phased commencement. Rules 1, 2 and 17–21 commenced on publication; Rule 4 commences one year after publication; Rules 3, 5–16, 22 and 23 commence eighteen months after publication. The DPDP Act commencement notification similarly phases the Act: selected institutional/definition provisions commenced on publication, selected provisions one year later, and the principal processing/rights/obligation provisions eighteen months after publication (13 May 2027). Build readiness now, but have qualified Indian privacy counsel map Indexingo's actual role, processing purposes, retention, notices, consent, grievance and deletion procedures to the exact provisions and dates. This document and the implemented controls are not a legal opinion or compliance certification.
+
 ## Verification completed
 
 - Supabase project status: `ACTIVE_HEALTHY`.
@@ -145,9 +162,11 @@ An erasure request is a request for review, not an immediate account-deletion op
 - No local `npm run build` or automated browser suite has been run. A Vercel Preview build did pass TypeScript checks, generated all 60 static pages, created serverless functions and reached READY; the latest commit still requires its own preview build.
 - The Vercel production deployment has not been changed. Preview route checks and live auth end-to-end tests remain separate from the successful build check.
 - Actual signup, verification-email delivery, Google OAuth, password reset, and session-expiry flows still require live end-to-end testing after provider configuration.
-- MFA, active-session listing and login-activity history are not implemented in this branch.
-- The privacy request queue provides a submission and review workflow; automatic data export and automated account deletion are not implemented.
+- TOTP MFA and app-observed session history have been implemented, but live authenticator enrollment and challenge flows still require end-to-end testing with a real account.
+- Personal data export is implemented as a user-authenticated JSON download. It is capped at 5,000 rows per table and returns warnings for unavailable tables.
+- Account erasure remains a request-and-review workflow, not an automatic hard-delete. The current schema has restrictive foreign keys from billing invoices, published pages and audit/reviewer records to `auth.users`; blindly deleting an account would either fail or risk losing business/audit records. A counsel-approved retention/anonymisation policy and tested deletion procedure are required before enabling destructive automation.
 - Supabase currently reports warnings for the existing public username-availability SECURITY DEFINER function, authenticated-callable SECURITY DEFINER admin/utility functions, and disabled leaked-password protection. The admin functions added here perform explicit owner/admin checks, but the warnings remain visible and should be reviewed.
+- Supabase organisation is on the Free plan. Supabase documents built-in leaked-password protection as Pro-and-above; do not claim it is enabled on this project or silently upgrade the plan.
 - DPDP compliance is not certified by this code. The privacy notice, retention schedule, legal basis, grievance handling, age-related safeguards and processor arrangements require review against the applicable law and commencement dates by qualified counsel.
 
 Do not merge or deploy to production until the provider settings, first-owner bootstrap, build, preview and end-to-end authentication tests have been completed.
