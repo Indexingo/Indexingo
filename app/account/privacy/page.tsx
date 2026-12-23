@@ -79,6 +79,40 @@ export default function AccountPrivacyPage() {
     return () => { active = false; };
   }, [supabase]);
 
+  async function exportMyData() {
+    if (!supabase) { setError("Account service is not configured."); return; }
+    setError("");
+    setMessage("");
+    setSubmitting(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error("Sign in again before exporting your personal data.");
+      const response = await fetch("/api/account/data-export", {
+        headers: { Authorization: "Bearer " + accessToken },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || "Your data export could not be created.");
+      }
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = "indexingo-personal-data-" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(objectUrl);
+      setMessage("Your personal data export has been generated and downloaded.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Your data export could not be created.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function submitRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !userId) return;
@@ -132,6 +166,7 @@ export default function AccountPrivacyPage() {
       {message && <p className="account-message success" role="status">{message}</p>}
       {error && <p className="account-message error" role="alert">{error}</p>}
       <div className="account-shortcuts">
+        <button type="button" onClick={() => void exportMyData()} disabled={submitting || loading}>Download my personal data ↧</button>
         <button type="button" onClick={() => window.dispatchEvent(new Event("indexingo-open-privacy-settings"))}>Manage optional analytics preferences ↗</button>
         <a href="mailto:indexingosupport@gmail.com?subject=Indexingo%20privacy%20request">Contact privacy support ↗</a>
         <Link href="/privacy">Read the Privacy Policy ↗</Link>
