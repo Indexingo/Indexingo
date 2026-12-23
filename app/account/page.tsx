@@ -74,6 +74,7 @@ export default function AccountPage() {
     if (requestedMode === "signin" || requestedMode === "signup" || requestedMode === "forgot") setMode(requestedMode);
     if (params.get("recovery") === "1") setRecovery(true);
     if (params.get("verified") === "1") setNotice("Email verified. You can now sign in.");
+    if (params.get("notice") === "password_updated_signin_again") { setMode("signin"); setNotice("Password updated. Please sign in again; other refresh-token sessions were revoked."); }
     if (params.get("verification") === "pending") { setVerificationPending(true); setNotice("Enter your email address below to request a fresh verification link."); }
     if (params.has("authError")) setError("The sign-in link could not be completed. Please try again.");
     return () => { alive = false; listener.subscription.unsubscribe(); };
@@ -262,8 +263,20 @@ export default function AccountPage() {
     if (passwordError) { setError(passwordError); setBusy(false); return; }
     if (newPassword !== confirmPassword) { setError("Your passwords do not match."); setBusy(false); return; }
     const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
-    if (updateError) setError(updateError.message);
-    else { setRecovery(false); setNewPassword(""); setConfirmPassword(""); setNotice("Your password has been updated."); }
+    if (updateError) {
+      setError("Your password could not be updated. Please request a fresh reset link and try again.");
+    } else {
+      setRecovery(false);
+      setNewPassword("");
+      setConfirmPassword("");
+      const { error: revokeError } = await supabase.auth.signOut({ scope: "global" });
+      if (revokeError) {
+        setNotice("Password updated, but all other sessions could not be confirmed as revoked. Please sign out of all sessions and sign in again.");
+      } else {
+        router.replace("/account?notice=password_updated_signin_again");
+        router.refresh();
+      }
+    }
     setBusy(false);
   }
 
