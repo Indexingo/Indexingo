@@ -5,19 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
+import { getPasswordPolicyError, getPasswordRequirements, getPasswordStrength, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/auth/password-policy";
 import "./account.css";
 
 type Profile = { full_name: string; username: string | null; website: string | null; avatar_url: string | null; is_public: boolean };
 type Mode = "signin" | "signup" | "forgot";
-function passwordPolicyError(value: string) {
-  if (value.length < 12 || value.length > 128) return "Use a password between 12 and 128 characters.";
-  if (!/[A-Z]/.test(value)) return "Add at least one capital letter (A–Z).";
-  if (!/[a-z]/.test(value)) return "Add at least one small letter (a–z).";
-  if (!/[0-9]/.test(value)) return "Add at least one number (0–9).";
-  if (!/[^A-Za-z0-9]/.test(value)) return "Add at least one special symbol.";
-  return "";
-}
-
 const reservedUsernames = new Set(["api","account","admin","about","backlinks","backlink-listings","backlink-submit","contact","faq","public-links","indexing-guide","indexnow","integrations","privacy","robots","services","site-map","terms","u","workspace","login","signup","settings","help","support","search","create","dashboard","profile","root","administrator","auth","sitemap","icon","opengraph-image","error","not-found","global-error","layout","page"]);
 
 export default function AccountPage() {
@@ -30,9 +22,12 @@ export default function AccountPage() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -75,8 +70,11 @@ export default function AccountPage() {
       if (!session?.user) setProfile({ full_name: "", username: null, website: "", avatar_url: "", is_public: false });
     });
     const params = new URLSearchParams(window.location.search);
+    const requestedMode = params.get("mode");
+    if (requestedMode === "signin" || requestedMode === "signup" || requestedMode === "forgot") setMode(requestedMode);
     if (params.get("recovery") === "1") setRecovery(true);
     if (params.get("verified") === "1") setNotice("Email verified. You can now sign in.");
+    if (params.get("verification") === "pending") { setVerificationPending(true); setNotice("Enter your email address below to request a fresh verification link."); }
     if (params.has("authError")) setError("The sign-in link could not be completed. Please try again.");
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, [supabase]);
@@ -116,15 +114,17 @@ export default function AccountPage() {
     setBusy(true); setError(""); setNotice("");
     try {
       if (mode === "signup") {
-        const passwordError = passwordPolicyError(password);
+        const passwordError = getPasswordPolicyError(password);
         if (passwordError) throw new Error(passwordError);
+        if (password !== confirmPassword) throw new Error("Your passwords do not match.");
+        if (!termsAccepted) throw new Error("Please accept the Terms of Use and acknowledge the Privacy Policy to create an account.");
         const cleanUsername = username.trim().toLowerCase();
         if (!/^[a-z0-9][a-z0-9_]{2,29}$/.test(cleanUsername)) throw new Error("Username must be 3–30 characters, start with a letter or number, and use only letters, numbers or underscores.");
         if (reservedUsernames.has(cleanUsername)) throw new Error("This username is reserved. Please choose another username.");
         const { data: usernameAvailable, error: availabilityError } = await supabase.rpc("is_indexingo_username_available", { p_username: cleanUsername });
         if (availabilityError) throw new Error("Could not verify username availability. Please try again.");
         if (usernameAvailable !== true) throw new Error("Username is unavailable or reserved. Please choose another username.");
-        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim(), username: cleanUsername }, emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?verified=1") } });
+        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim(), username: cleanUsername, terms_accepted: true, terms_version: "2026-12-08", privacy_notice_version: "2026-12-08" }, emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?verified=1") } });
         if (authError) throw authError;
         if (data.user && data.session) {
           await ensureProfile(data.user.id, name.trim(), cleanUsername);
@@ -170,12 +170,13 @@ export default function AccountPage() {
 
   async function signInWithGoogle() {
     if (!supabase) { setError("Account service is not configured."); return; }
+    if (mode === "signup" && !termsAccepted) { setError("Please accept the Terms of Use and acknowledge the Privacy Policy before continuing with Google."); return; }
     setGoogleBusy(true); setError(""); setNotice("");
     const next = new URLSearchParams(window.location.search).get("next");
     const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/workspace";
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(safeNext), queryParams: { access_type: "offline", prompt: "select_account" } },
+      options: { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(safeNext) + (mode === "signup" ? "&terms_version=2026-12-08&privacy_notice_version=2026-12-08" : ""), scopes: "openid email profile", queryParams: { access_type: "offline", prompt: "select_account" } },
     });
     if (oauthError) { setError(oauthError.message); setGoogleBusy(false); }
   }
@@ -255,11 +256,12 @@ export default function AccountPage() {
     event.preventDefault();
     if (!supabase) return;
     setBusy(true); setError(""); setNotice("");
-    const passwordError = passwordPolicyError(newPassword);
+    const passwordError = getPasswordPolicyError(newPassword);
     if (passwordError) { setError(passwordError); setBusy(false); return; }
+    if (newPassword !== confirmPassword) { setError("Your passwords do not match."); setBusy(false); return; }
     const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
     if (updateError) setError(updateError.message);
-    else { setRecovery(false); setNewPassword(""); setNotice("Your password has been updated."); }
+    else { setRecovery(false); setNewPassword(""); setConfirmPassword(""); setNotice("Your password has been updated."); }
     setBusy(false);
   }
 
@@ -285,7 +287,8 @@ export default function AccountPage() {
           {!supabase ? <div className="account-empty"><h2>Account setup required</h2><p>Supabase public URL and publishable key are not available in this deployment.</p></div> :
           recovery ? <form className="account-form" onSubmit={updatePassword}>
             <span className="account-kicker">SECURITY</span><h2>Choose a new password</h2>
-            <label>New password<div className="account-password-field"><input type={showNewPassword ? "text" : "password"} minLength={12} maxLength={128} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowNewPassword(value=>!value)} aria-label={showNewPassword ? "Hide password" : "Show password"} title={showNewPassword ? "Hide password" : "Show password"}>{showNewPassword ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>}</button></div><span className="field-hint">At least 12 characters, including uppercase, lowercase, a number and a special symbol.</span></label>
+            <label>New password<div className="account-password-field"><input type={showNewPassword ? "text" : "password"} minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowNewPassword(value=>!value)} aria-label={showNewPassword ? "Hide password" : "Show password"} title={showNewPassword ? "Hide password" : "Show password"}>{showNewPassword ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>}</button></div><span className="field-hint">At least 12 characters, including uppercase, lowercase, a number and a special symbol.</span></label>
+            <label>Confirm new password<div className="account-password-field"><input type={showConfirmPassword ? "text" : "password"} minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowConfirmPassword(value=>!value)} aria-label={showConfirmPassword ? "Hide password" : "Show password"}>{showConfirmPassword ? "Hide" : "Show"}</button></div></label>
             <button className="account-primary" disabled={busy}>{busy ? "Updating…" : "Update password"}</button>
           </form> :
           user ? <div className="profile-view">
@@ -309,11 +312,16 @@ export default function AccountPage() {
                 {mode==="signup" && <label>Full name<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" maxLength={80} required/></label>}
                 {mode==="signup" && <label>Username <span className="field-hint">This becomes your public profile URL: /username</span><input value={username} onChange={e=>setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,""))} autoComplete="username" minLength={3} maxLength={30} placeholder="your_username" required/></label>}
                 <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label>
-                {mode!=="forgot" && <label>Password<div className="account-password-field"><input type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} minLength={mode==="signup"?12:1} maxLength={128} autoComplete={mode==="signup"?"new-password":"current-password"} required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>{showPassword ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>}</button></div>{mode==="signup" && <span className="field-hint">12+ characters with uppercase, lowercase, a number and a special symbol.</span>}</label>}
+                {mode!=="forgot" && <label>Password<div className="account-password-field"><input type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} minLength={mode==="signup"?PASSWORD_MIN_LENGTH:1} maxLength={PASSWORD_MAX_LENGTH} autoComplete={mode==="signup"?"new-password":"current-password"} required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>{showPassword ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>}</button></div>{mode==="signup" && <span className="field-hint">12+ characters with uppercase, lowercase, a number and a special symbol.</span>}</label>}
+                {mode==="signup" && <>
+                  <label>Confirm password<div className="account-password-field"><input type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} autoComplete="new-password" required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowConfirmPassword(value=>!value)} aria-label={showConfirmPassword ? "Hide password" : "Show password"}>{showConfirmPassword ? "Hide" : "Show"}</button></div></label>
+                  <div className="account-password-strength" aria-live="polite"><div><span>Password strength</span><strong>{getPasswordStrength(password).label}</strong></div><div className="account-password-strength-track" aria-hidden="true">{[1,2,3,4,5].map(level=><span key={level} className={getPasswordStrength(password).score>=level?"is-filled":""}/>)}</div><ul>{getPasswordRequirements(password).map(requirement=><li key={requirement.label} className={requirement.passed?"is-passed":""}>{requirement.passed?"✓":"○"} {requirement.label}</li>)}</ul></div>
+                  <label className="account-consent-check"><input type="checkbox" checked={termsAccepted} onChange={e=>setTermsAccepted(e.target.checked)} required/><span>I agree to the <Link href="/terms">Terms of Use</Link> and acknowledge the <Link href="/privacy">Privacy Policy</Link>.</span></label>
+                </>}
                 {mode==="signin" && <button type="button" className="forgot-link" onClick={()=>{setMode("forgot");setError("");setNotice("");}}>Forgot password?</button>}
                 <button className="account-primary" disabled={busy}>{busy ? "Please wait…" : mode==="signup"?"Create account":mode==="forgot"?"Send reset link":"Sign in securely"}</button>
               </form>
-              {mode !== "forgot" && <button type="button" className="account-google-button" onClick={signInWithGoogle} disabled={googleBusy || busy}>{googleBusy ? "Connecting to Google…" : "Continue with Google"}</button>}
+              {mode !== "forgot" && <button type="button" className="account-google-button" onClick={signInWithGoogle} disabled={googleBusy || busy || (mode === "signup" && !termsAccepted)}>{googleBusy ? "Connecting to Google…" : "Continue with Google"}</button>}
               {verificationPending && <button type="button" className="back-link" onClick={resendVerification} disabled={busy}>{busy ? "Sending…" : "Resend verification email"}</button>}
               {mode==="forgot" && <button className="back-link" onClick={()=>setMode("signin")}>← Back to sign in</button>}
               <p className="auth-terms">By continuing, you agree to our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</p><p className="auth-terms"><Link href="/admin/login">Administrator login ↗</Link></p>
