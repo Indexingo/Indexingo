@@ -46,10 +46,7 @@ export async function GET(request: NextRequest) {
         url.searchParams.set("authError", "consent_version_invalid");
         return authRedirect(url);
       }
-      const { error: consentError } = await supabase.from("account_consent_events").insert([
-        { user_id: user.id, purpose: "terms_of_service", notice_version: termsVersion, source: "google_oauth" },
-        { user_id: user.id, purpose: "privacy_notice_acknowledgement", notice_version: privacyVersion, source: "google_oauth" },
-      ]);
+      const { error: consentError } = await supabase.rpc("record_indexingo_google_consent");
       if (consentError && consentError.code !== "23505") {
         await supabase.auth.signOut({ scope: "local" });
         const url = new URL("/account", request.nextUrl.origin);
