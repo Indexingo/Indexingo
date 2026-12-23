@@ -25,7 +25,7 @@ export async function middleware(request: NextRequest) {
   });
 
   const { data: { user } } = await supabase.auth.getUser();
-  const protectedPath = pathname === "/account/security" || pathname === "/account/profile" || pathname.startsWith("/account/profile/");
+  const protectedPath = pathname === "/account/security" || pathname === "/account/profile" || pathname.startsWith("/account/profile/") || pathname === "/account/privacy" || pathname.startsWith("/account/privacy/");
 
   if (protectedPath && !user) {
     const target = request.nextUrl.clone();
