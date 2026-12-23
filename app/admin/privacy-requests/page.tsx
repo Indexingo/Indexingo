@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import "../admin.css";
 import "./privacy-requests.css";
 
 type RequestStatus = "received" | "in_review" | "completed" | "declined";
@@ -74,18 +75,20 @@ export default function AdminPrivacyRequestsPage() {
     const nextStatus = statusChanges[request.id] || (request.status === "received" ? "in_review" : request.status);
     if (nextStatus === "received") return;
     setBusyId(request.id); setError(""); setMessage("");
-    const { error: updateError } = await supabase.rpc("admin_update_data_principal_request", {
-      p_request_id: request.id,
-      p_status: nextStatus,
-      p_internal_note: notes[request.id] || "",
-    });
-    if (updateError) {
-      setError("The request could not be updated. Check your administrator permissions and try again.");
-    } else {
-      setMessage("Privacy request status updated and recorded in the platform audit log.");
+    try {
+      const { error: updateError } = await supabase.rpc("admin_update_data_principal_request", {
+        p_request_id: request.id,
+        p_status: nextStatus,
+        p_internal_note: notes[request.id] || "",
+      });
+      if (updateError) throw new Error("The request could not be updated. Check your administrator permissions and try again.");
       await load();
+      setMessage("Privacy request status updated and recorded in the platform audit log.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The request could not be updated.");
+    } finally {
+      setBusyId("");
     }
-    setBusyId("");
   }
 
   return <main className="admin-page"><div className="admin-wrap">
@@ -97,7 +100,7 @@ export default function AdminPrivacyRequestsPage() {
     <section className="admin-panel privacy-admin-panel">
       <div className="privacy-admin-heading"><div><span className="admin-eyebrow">OWNER / ADMIN ONLY</span><h2>Member request queue</h2></div><Link href="/admin">Back to control centre ↗</Link></div>
       {loading && <div className="admin-state">Loading privacy requests…</div>}
-      {error && <p className="admin-login-error" role="alert">{error}</p>}
+      {error && <div className="admin-state admin-error" role="alert">{error}</div>}
       {message && <p className="account-message success" role="status">{message}</p>}
       {!loading && requests.length === 0 && !error && <div className="admin-state">There are no privacy requests in the queue.</div>}
       <div className="privacy-admin-list">{requests.map(request => <article className="privacy-admin-item" key={request.id}>
