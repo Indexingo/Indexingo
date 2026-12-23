@@ -27,8 +27,19 @@ export default function AccountSecurityPage() {
     if (!client) { setError("Account service is not configured."); return; }
     setBusy(true);
     const { error: updateError } = await client.auth.updateUser({ password });
-    if (updateError) setError(updateError.message);
-    else { setPassword(""); setConfirm(""); setMessage("Your password has been updated."); }
+    if (updateError) {
+      setError("Your password could not be updated. Please try again.");
+    } else {
+      setPassword("");
+      setConfirm("");
+      const { error: revokeError } = await client.auth.signOut({ scope: "global" });
+      if (revokeError) {
+        setMessage("Password updated, but all other sessions could not be confirmed as revoked. Please use “Sign out of all sessions” and sign in again.");
+      } else {
+        router.replace("/account?notice=password_updated_signin_again");
+        router.refresh();
+      }
+    }
     setBusy(false);
   }
 
