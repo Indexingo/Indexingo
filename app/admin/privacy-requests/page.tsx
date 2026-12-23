@@ -73,7 +73,6 @@ export default function AdminPrivacyRequestsPage() {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) { setError("Account service is not configured."); return; }
     const nextStatus = statusChanges[request.id] || (request.status === "received" ? "in_review" : request.status);
-    if (nextStatus === "received") return;
     setBusyId(request.id); setError(""); setMessage("");
     try {
       const { error: updateError } = await supabase.rpc("admin_update_data_principal_request", {
