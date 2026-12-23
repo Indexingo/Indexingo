@@ -37,6 +37,14 @@ export async function GET(request: NextRequest) {
       return authRedirect(url);
     }
 
+    await supabase.from("account_sessions").upsert(
+      {
+        user_agent: (request.headers.get("user-agent") || "Unknown browser").slice(0, 512),
+        last_seen_at: new Date().toISOString(),
+      },
+      { onConflict: "session_id" }
+    );
+
     const termsVersion = request.nextUrl.searchParams.get("terms_version");
     const privacyVersion = request.nextUrl.searchParams.get("privacy_notice_version");
     if (termsVersion || privacyVersion) {
