@@ -19,6 +19,9 @@ const EXPORT_TABLES: ExportSpec[] = [
   { table: "indexnow_submission_batches", ownerColumn: "user_id" },
   { table: "public_backlink_submissions", ownerColumn: "user_id" },
   { table: "published_page_comments", ownerColumn: "user_id" },
+  { table: "published_pages", ownerColumn: "author_user_id" },
+  { table: "platform_audit_logs", ownerColumn: "actor_id" },
+  { table: "publishing_audit_logs", ownerColumn: "actor_id" },
   { table: "publishing_submissions", ownerColumn: "user_id" },
   { table: "publishing_assets", ownerColumn: "user_id" },
   { table: "billing_customers", ownerColumn: "user_id" },
@@ -47,13 +50,19 @@ export async function GET(request: NextRequest) {
       .from(spec.table)
       .select("*")
       .eq(spec.ownerColumn, auth.user.id)
-      .limit(5000);
+      .limit(5001);
 
     if (error) {
       warnings.push(spec.table + ": data is not available through the current account permissions.");
       continue;
     }
-    exported[spec.table] = data || [];
+    const rows = data || [];
+    if (rows.length > 5000) {
+      exported[spec.table] = rows.slice(0, 5000);
+      warnings.push(spec.table + ": export capped at 5,000 rows. Contact privacy support for a complete copy.");
+    } else {
+      exported[spec.table] = rows;
+    }
   }
 
   const payload = {
