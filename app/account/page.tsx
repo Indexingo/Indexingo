@@ -308,7 +308,7 @@ export default function AccountPage() {
           <div className="auth-layout">
             <div className="auth-aside"><span className="account-kicker">MEMBER ACCESS</span><h2>Make better SEO decisions with a workspace that remembers you.</h2><ul><li>Personal profile and account settings</li><li>Google Search Console workflow access</li><li>One place for your SEO tools</li></ul><div className="auth-note">Your account details are protected by Supabase authentication and row-level database access rules.</div></div>
             <div className="auth-box">
-              <div className="auth-tabs"><button className={mode==="signin"?"active":""} onClick={()=>{setMode("signin");setError("");setNotice("");}}>Sign in</button><button className={mode==="signup"?"active":""} onClick={()=>{setMode("signup");setError("");setNotice("");}}>Create account</button></div>
+              <div className="auth-tabs"><button type="button" className={mode==="signin"?"active":""} onClick={()=>{setMode("signin");setConfirmPassword("");setTermsAccepted(false);setError("");setNotice("");}}>Sign in</button><button type="button" className={mode==="signup"?"active":""} onClick={()=>{setMode("signup");setConfirmPassword("");setTermsAccepted(false);setError("");setNotice("");}}>Create account</button></div>
               <form className="account-form" onSubmit={submitAuth}>
                 <h2>{mode==="signup"?"Create your account":mode==="forgot"?"Reset your password":"Welcome back"}</h2>
                 {mode==="signup" && <label>Full name<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" maxLength={80} required/></label>}
@@ -323,7 +323,7 @@ export default function AccountPage() {
                 {mode==="signin" && <button type="button" className="forgot-link" onClick={()=>{setMode("forgot");setError("");setNotice("");}}>Forgot password?</button>}
                 <button className="account-primary" disabled={busy}>{busy ? "Please wait…" : mode==="signup"?"Create account":mode==="forgot"?"Send reset link":"Sign in securely"}</button>
               </form>
-              {mode === "signup" && <button type="button" className="account-google-button" onClick={signInWithGoogle} disabled={googleBusy || busy || !termsAccepted}>{googleBusy ? "Connecting to Google…" : "Continue with Google"}</button>}
+              {mode !== "forgot" && <button type="button" className="account-google-button" onClick={signInWithGoogle} disabled={googleBusy || busy || !termsAccepted}>{googleBusy ? "Connecting to Google…" : "Continue with Google"}</button>}
               {verificationPending && <button type="button" className="back-link" onClick={resendVerification} disabled={busy}>{busy ? "Sending…" : "Resend verification email"}</button>}
               {mode==="forgot" && <button className="back-link" onClick={()=>setMode("signin")}>← Back to sign in</button>}
               <p className="auth-terms">By continuing, you agree to our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</p><p className="auth-terms"><Link href="/admin/login">Administrator login ↗</Link></p>
