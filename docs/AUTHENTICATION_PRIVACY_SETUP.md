@@ -44,6 +44,7 @@ Authentication and account routes are excluded from crawling. Profile, security 
 - TOTP MFA enrollment, challenge, verification and factor removal are implemented using Supabase Auth.
 - Recent browser-session activity is recorded in `account_sessions` under user-scoped RLS. This is app-observed activity, not a provider-authoritative inventory of every live refresh token.
 - An authenticated JSON data export is available from `/account/privacy` and `/api/account/data-export`; it includes the account-owned records listed in the route allowlist and warns if a table cannot be read or exceeds the export cap.
+- Owner/admins can run a read-only erasure-impact preflight from `/admin/privacy-requests`; it reports user-owned data and restrictive foreign-key references but does not modify or delete records.
 - New consent events and personal-data requests use RLS and user ownership checks.
 - Members can read only their own consent events; direct consent-event inserts are revoked. Google consent is recorded through a narrowly scoped RPC that derives the user from `auth.uid()`, and email signup uses the Auth-user trigger.
 - Members cannot write review status or internal admin notes to privacy-request records.
@@ -60,6 +61,7 @@ The following migrations have been applied to the existing Supabase project and 
 - `20261223150005_harden_privacy_request_column_grants.sql`
 - `20261223151253_restrict_consent_events_to_trusted_flows.sql`
 - `20261223152521_create_account_sessions.sql`
+- `20261223162745_add_admin_data_erasure_preflight.sql`
 
 The new tables are `account_consent_events` and `data_principal_requests`. Both have RLS enabled. Member-side access is limited to the current user's rows. The privacy-request table grants members only the columns needed to submit and view their own requests; internal review columns are excluded from member grants.
 
@@ -164,6 +166,7 @@ The DPDP Rules, 2025 were notified on 13 November 2025 with phased commencement.
 - Actual signup, verification-email delivery, Google OAuth, password reset, and session-expiry flows still require live end-to-end testing after provider configuration.
 - TOTP MFA and app-observed session history have been implemented, but live authenticator enrollment and challenge flows still require end-to-end testing with a real account.
 - Personal data export is implemented as a user-authenticated JSON download. It is capped at 5,000 rows per table and returns warnings for unavailable tables.
+- Account erasure has an owner/admin-only impact preflight. It deliberately does not execute deletion while retention/anonymisation rules remain unapproved.
 - Account erasure remains a request-and-review workflow, not an automatic hard-delete. The current schema has restrictive foreign keys from billing invoices, published pages and audit/reviewer records to `auth.users`; blindly deleting an account would either fail or risk losing business/audit records. A counsel-approved retention/anonymisation policy and tested deletion procedure are required before enabling destructive automation.
 - Supabase currently reports warnings for the existing public username-availability SECURITY DEFINER function, authenticated-callable SECURITY DEFINER admin/utility functions, and disabled leaked-password protection. The admin functions added here perform explicit owner/admin checks, but the warnings remain visible and should be reviewed.
 - Supabase organisation is on the Free plan. Supabase documents built-in leaked-password protection as Pro-and-above; do not claim it is enabled on this project or silently upgrade the plan.
