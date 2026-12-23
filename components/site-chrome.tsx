@@ -24,7 +24,11 @@ export function SiteHeader() {
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [authPromptOpen, setAuthPromptOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
+  const authTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const authDialogRef = useRef<HTMLElement | null>(null);
+  const authCloseRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const client = getSupabaseBrowserClient();
@@ -63,7 +67,50 @@ export function SiteHeader() {
   useEffect(() => {
     setMenuOpen(false);
     setServicesOpen(false);
+    setAuthPromptOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!authPromptOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    let focusFrame = 0;
+    focusFrame = window.requestAnimationFrame(() => authCloseRef.current?.focus());
+
+    const handleDialogKeys = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setAuthPromptOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !authDialogRef.current) return;
+      const items = Array.from(authDialogRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter((item) => item.offsetParent !== null);
+      if (!items.length) {
+        event.preventDefault();
+        authDialogRef.current.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleDialogKeys);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleDialogKeys);
+      authTriggerRef.current?.focus();
+    };
+  }, [authPromptOpen]);
 
   useEffect(() => {
     const closeOnOutside = (event: PointerEvent) => {
@@ -87,6 +134,7 @@ export function SiteHeader() {
   }, []);
 
   return (
+    <>
     <div className="site-header-host">
     <header ref={headerRef} className="site-chrome-header glass-panel site-unified-header">
       <div className="site-header-top">
@@ -98,7 +146,7 @@ export function SiteHeader() {
           <button className="site-theme-toggle" type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`} title={`Switch to ${theme === "light" ? "dark" : "light"} mode`} aria-pressed={theme === "dark"}>
             {theme === "light" ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>}
           </button>
-          {accountEmail ? <details className={`site-account-menu${isAdmin ? " is-admin" : ""}`}><summary className="site-login-link" title={accountEmail} aria-label="Open account menu">{isAdmin ? <span className="site-profile-crest"><img className="site-profile-crest-frame" src="/admin-profile-frame.webp" alt="" /><span className="site-profile-crest-center">{avatarUrl ? <img className="site-profile-avatar" src={avatarUrl} alt="" onError={event=>{event.currentTarget.style.display="none";}}/> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>}</span></span> : <span className="site-profile-plain">{avatarUrl ? <img className="site-profile-avatar-plain" src={avatarUrl} alt="" onError={event=>{event.currentTarget.style.display="none";}}/> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>}</span>}</summary><div className="site-account-dropdown"><small>{accountEmail}</small>{isAdmin && <Link className="admin-dashboard-menu-link" href="/admin">Admin Dashboard</Link>}<Link href="/account">Profile &amp; settings</Link><Link href="/account/security">Security &amp; password</Link><Link href="/workspace">SEO workspace</Link><button type="button" onClick={async () => { const client = getSupabaseBrowserClient(); if (client) { const { error } = await client.auth.signOut({ scope: "global" }); if (error) return; } setAccountEmail(null); window.location.assign("/"); }}>Sign out</button></div></details> : <Link className="site-login-link" href="/account" aria-label="Login to Indexingo" title="Login to Indexingo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg></Link>}
+          {accountEmail ? <details className={`site-account-menu${isAdmin ? " is-admin" : ""}`}><summary className="site-login-link" title={accountEmail} aria-label="Open account menu">{isAdmin ? <span className="site-profile-crest"><img className="site-profile-crest-frame" src="/admin-profile-frame.webp" alt="" /><span className="site-profile-crest-center">{avatarUrl ? <img className="site-profile-avatar" src={avatarUrl} alt="" onError={event=>{event.currentTarget.style.display="none";}}/> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>}</span></span> : <span className="site-profile-plain">{avatarUrl ? <img className="site-profile-avatar-plain" src={avatarUrl} alt="" onError={event=>{event.currentTarget.style.display="none";}}/> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>}</span>}</summary><div className="site-account-dropdown"><small>{accountEmail}</small>{isAdmin && <Link className="admin-dashboard-menu-link" href="/admin">Admin Dashboard</Link>}<Link href="/account">Profile &amp; settings</Link><Link href="/account/security">Security &amp; password</Link><Link href="/workspace">SEO workspace</Link><button type="button" onClick={async () => { const client = getSupabaseBrowserClient(); if (client) { const { error } = await client.auth.signOut({ scope: "global" }); if (error) return; } setAccountEmail(null); window.location.assign("/"); }}>Sign out</button></div></details> : <button ref={authTriggerRef} className="site-login-link" type="button" aria-label="Open sign-in and sign-up options" title="Sign in or create an account" aria-haspopup="dialog" aria-expanded={authPromptOpen} onClick={() => setAuthPromptOpen(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg></button>}
           <Link className="header-cta" href="/workspace">Open toolkit <span aria-hidden="true">↗</span></Link>
           <button
             className={`site-menu-toggle${menuOpen ? " is-open" : ""}`}
@@ -137,6 +185,65 @@ export function SiteHeader() {
       </nav>
     </header>
     </div>
+    {authPromptOpen && (
+      <div
+        className="auth-entry-backdrop"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setAuthPromptOpen(false);
+        }}
+      >
+        <section
+          ref={authDialogRef}
+          className="auth-entry-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="auth-entry-title"
+          aria-describedby="auth-entry-description"
+          tabIndex={-1}
+        >
+          <button
+            ref={authCloseRef}
+            className="auth-entry-close"
+            type="button"
+            aria-label="Close sign-in options"
+            onClick={() => setAuthPromptOpen(false)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          </button>
+          <div className="auth-entry-brand">
+            <img src="/Indexingo.png?v=2" alt="Indexingo logo" width="46" height="46" />
+            <span><strong>indexingo</strong><small>URL INDEXING &amp; SEO TOOLKIT</small></span>
+          </div>
+          <span className="auth-entry-eyebrow">WELCOME TO INDEXINGO</span>
+          <h2 id="auth-entry-title">Your SEO workspace starts here.</h2>
+          <p id="auth-entry-description">
+            Create an account to set up your workspace, or sign in to continue where you left off.
+          </p>
+          <div className="auth-entry-actions">
+            <Link
+              className="auth-entry-signup"
+              href="/account?mode=signup"
+              onClick={() => setAuthPromptOpen(false)}
+            >
+              <span><strong>Create your account</strong><small>Get started with Indexingo</small></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+            </Link>
+            <Link
+              className="auth-entry-signin"
+              href="/account?mode=signin"
+              onClick={() => setAuthPromptOpen(false)}
+            >
+              <span><strong>Already have an account?</strong><small>Sign in to your workspace</small></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+            </Link>
+          </div>
+          <p className="auth-entry-legal">
+            By continuing, you agree to our <Link href="/terms" onClick={() => setAuthPromptOpen(false)}>Terms of Use</Link> and acknowledge our <Link href="/privacy" onClick={() => setAuthPromptOpen(false)}>Privacy Policy</Link>.
+          </p>
+        </section>
+      </div>
+    )}
+    </>
   );
 }
 
