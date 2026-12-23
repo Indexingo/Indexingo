@@ -41,7 +41,9 @@ Authentication and account routes are excluded from crawling. Profile, security 
 - Existing global sign-out action remains available in account security.
 - Middleware protects account profile, security and privacy routes.
 - New consent events and personal-data requests use RLS and user ownership checks.
+- Members can read only their own consent events; direct consent-event inserts are revoked. Google consent is recorded through a narrowly scoped RPC that derives the user from `auth.uid()`, and email signup uses the Auth-user trigger.
 - Members cannot write review status or internal admin notes to privacy-request records.
+- Password changes request global Supabase sign-out to revoke refresh-token sessions. Already-issued access tokens may remain valid until their normal expiry.
 - Owner/admin privacy review functions check the existing active owner/admin membership and add status changes to `platform_audit_logs`.
 
 ## Database changes applied
@@ -52,6 +54,7 @@ The following migrations have been applied to the existing Supabase project and 
 - `20261223145713_create_data_principal_requests.sql`
 - `20261223145848_add_admin_privacy_request_workflow.sql`
 - `20261223150005_harden_privacy_request_column_grants.sql`
+- `20261223151253_restrict_consent_events_to_trusted_flows.sql`
 
 The new tables are `account_consent_events` and `data_principal_requests`. Both have RLS enabled. Member-side access is limited to the current user's rows. The privacy-request table grants members only the columns needed to submit and view their own requests; internal review columns are excluded from member grants.
 
@@ -139,8 +142,8 @@ An erasure request is a request for review, not an immediate account-deletion op
 
 ## Not yet tested or implemented
 
-- No local `npm run build` or automated browser suite has been run; repository build execution was not available in this session.
-- Vercel Preview and Production deployments have not been created or verified because the connected Vercel accounts do not currently have the Indexingo team scope.
+- No local `npm run build` or automated browser suite has been run. A Vercel Preview build did pass TypeScript checks, generated all 60 static pages, created serverless functions and reached READY; the latest commit still requires its own preview build.
+- The Vercel production deployment has not been changed. Preview route checks and live auth end-to-end tests remain separate from the successful build check.
 - Actual signup, verification-email delivery, Google OAuth, password reset, and session-expiry flows still require live end-to-end testing after provider configuration.
 - MFA, active-session listing and login-activity history are not implemented in this branch.
 - The privacy request queue provides a submission and review workflow; automatic data export and automated account deletion are not implemented.
