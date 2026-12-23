@@ -25,7 +25,18 @@ export async function middleware(request: NextRequest) {
   });
 
   const { data: { user } } = await supabase.auth.getUser();
-  const protectedPath = pathname === "/account/security" || pathname === "/account/profile" || pathname.startsWith("/account/profile/") || pathname === "/account/privacy" || pathname.startsWith("/account/privacy/");
+  const protectedPath = pathname === "/account/security" || pathname === "/account/profile" || pathname.startsWith("/account/profile/") || pathname === "/account/privacy" || pathname.startsWith("/account/privacy/") || pathname === "/account/mfa";
+
+  const mfaProtectedPath = protectedPath || pathname === "/workspace" || pathname.startsWith("/workspace/") || (adminPath && !adminLoginPath);
+  if (user && mfaProtectedPath && pathname !== "/account/mfa") {
+    const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (!assuranceError && assurance?.nextLevel === "aal2" && assurance.currentLevel !== "aal2") {
+      const target = request.nextUrl.clone();
+      target.pathname = "/account/mfa";
+      target.searchParams.set("next", pathname + request.nextUrl.search);
+      return NextResponse.redirect(target);
+    }
+  }
 
   if (protectedPath && !user) {
     const target = request.nextUrl.clone();
