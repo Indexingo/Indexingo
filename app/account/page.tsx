@@ -195,7 +195,7 @@ export default function AccountPage() {
     const normalizedEmail = email.trim().toLowerCase();
     const token = emailOtp.trim();
     if (!normalizedEmail) { setError("Enter your email address."); return; }
-    if (!/^\\d{6}$/.test(token)) { setError("Enter the 6-digit code from your email."); return; }
+    if (!/^\d{6}$/.test(token)) { setError("Enter the 6-digit code from your email."); return; }
 
     setBusy(true); setError(""); setNotice("");
     try {
@@ -375,7 +375,7 @@ export default function AccountPage() {
                   <h2>Verify your email</h2>
                   <p className="email-otp-copy">Enter the 6-digit verification code sent to your email address to finish creating your Indexingo account.</p>
                   <label>Email address<input type="email" value={email} onChange={event=>setEmail(event.target.value)} autoComplete="email" required/></label>
-                  <label>6-digit verification code<input type="text" value={emailOtp} onChange={event=>setEmailOtp(event.target.value.replace(/\\D/g,"").slice(0,6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} placeholder="000000" aria-describedby="email-otp-hint" required/></label>
+                  <label>6-digit verification code<input type="text" value={emailOtp} onChange={event=>setEmailOtp(event.target.value.replace(/\D/g,"").slice(0,6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} placeholder="000000" aria-describedby="email-otp-hint" required/></label>
                   <span className="email-otp-hint" id="email-otp-hint">Use the latest code from your inbox. Never share this code with anyone.</span>
                   <button className="account-primary" disabled={busy || emailOtp.length !== 6}>{busy ? "Verifying…" : "Verify email & continue"}</button>
                 </form>
