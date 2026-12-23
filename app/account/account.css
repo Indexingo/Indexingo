@@ -229,3 +229,11 @@ html.theme-dark .account-mfa-verify input,body.theme-dark .account-mfa-verify in
 html.theme-dark .account-mfa-secret,body.theme-dark .account-mfa-secret{background:rgba(36,53,72,.75);color:#dce7f6}
 html.theme-dark .account-mfa-factor button,html.theme-dark .account-secondary-button,body.theme-dark .account-mfa-factor button,body.theme-dark .account-secondary-button{background:rgba(116,132,255,.14);border-color:rgba(155,172,255,.28);color:#c3cdff}
 @media(max-width:520px){.account-session-item{flex-direction:column}.account-session-meta{justify-items:start;text-align:left}.account-mfa-factor{align-items:flex-start;flex-direction:column}}
+
+
+/* Email OTP signup verification */
+.email-otp-form{max-width:440px}
+.email-otp-copy{margin:0;color:#75829b;font-size:12px;line-height:1.75}
+.email-otp-form input[type="text"]{text-align:center;letter-spacing:.42em;font-size:22px;font-weight:850;font-variant-numeric:tabular-nums;padding-left:20px}
+.email-otp-hint{font-size:10px;line-height:1.6;color:#8490a5}
+body.theme-dark .email-otp-copy,body.theme-dark .email-otp-hint{color:#aab8cb}
