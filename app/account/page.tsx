@@ -128,6 +128,7 @@ export default function AccountPage() {
         const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim(), username: cleanUsername, terms_accepted: true, terms_version: "2026-12-08", privacy_notice_version: "2026-12-08" }, emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?verified=1") } });
         if (authError) throw new Error("We could not complete account creation. If you already have an account, sign in or use password reset.");
         if (data.user && data.session) {
+          await fetch("/api/account/sessions", { method: "POST", headers: { Authorization: "Bearer " + data.session.access_token }, cache: "no-store" }).catch(() => null);
           await ensureProfile(data.user.id, name.trim(), cleanUsername);
           setUser({ id: data.user.id, email: data.user.email });
           setNotice("Your account is ready. Welcome to Indexingo!");
@@ -146,6 +147,7 @@ export default function AccountPage() {
         const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (authError) throw authError;
         if (data.session) {
+          await fetch("/api/account/sessions", { method: "POST", headers: { Authorization: "Bearer " + data.session.access_token }, cache: "no-store" }).catch(() => null);
           const adminCheck = await fetch("/api/admin/access", { headers: { Authorization: "Bearer " + data.session.access_token }, cache: "no-store" });
           const adminResult = await adminCheck.json().catch(() => ({}));
           if (adminResult.isAdminEmail || (adminCheck.ok && adminResult.isAdmin)) {
