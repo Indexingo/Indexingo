@@ -91,7 +91,7 @@ export function SiteHeader() {
     <header ref={headerRef} className="site-chrome-header glass-panel site-unified-header">
       <div className="site-header-top">
         <Link className="site-brand" href="/" aria-label="Indexingo home" onClick={() => setMenuOpen(false)}>
-          <img src="/indexingo-logo.svg" alt="Indexingo URL indexing and SEO toolkit logo" width="48" height="48" />
+          <img src="/Indexingo.png?v=2" alt="Indexingo logo" width="48" height="48" />
           <span><strong>indexingo</strong><small>URL INDEXING &amp; SEO TOOLKIT</small></span>
         </Link>
         <div className="site-header-actions">
@@ -146,7 +146,7 @@ export function SiteFooter() {
       <div className="footer-main">
         <div className="footer-intro">
           <Link className="site-brand footer-logo" href="/">
-            <img src="/indexingo-logo.svg" alt="Indexingo URL indexing and SEO toolkit logo" width="48" height="48" />
+            <img src="/Indexingo.png?v=2" alt="Indexingo logo" width="48" height="48" />
             <span><strong>indexingo</strong><small>URL INDEXING &amp; SEO TOOLKIT</small></span>
           </Link>
           <p>Practical URL audits, indexing guidance and Search Console workflows — designed to make technical SEO easier to understand.</p>
