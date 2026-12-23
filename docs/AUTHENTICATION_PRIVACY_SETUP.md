@@ -93,14 +93,9 @@ In Supabase Authentication settings:
 2. Add the production application callback `https://indexingo.vercel.app/auth/callback` to the allowed redirect URLs.
 3. Add the exact Vercel preview callback URL after a preview hostname is created. Do not add an unnecessarily broad wildcard.
 4. Keep **Confirm email** enabled. Email/password registration must not auto-confirm users or return a session before the signup email is verified.
-5. For six-digit signup OTP, set the **Confirm signup** email subject to `Your Indexingo verification code` and its HTML body to a message that contains `{{ .Token }}`, for example:
+5. For six-digit signup OTP, set the **Confirm signup** email subject to `Your Indexingo verification code` and paste the complete HTML from [`docs/email-templates/indexingo-signup-otp.html`](email-templates/indexingo-signup-otp.html) into the Supabase **Confirm signup** template. Keep the Supabase variable `{{ .Token }}` unchanged; Supabase supplies the one-time six-digit code. The template includes a selectable/copyable code block, account-safety instructions, links to the Privacy Notice and Terms, DPDP transparency information, the privacy/grievance contact and a disclosure of the basic Google sign-in scopes used by the app.
 
-```html
-<h2>Verify your Indexingo email</h2>
-<p>Enter this one-time code in the Indexingo signup screen to verify your email address:</p>
-<p style="font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
-<p>If you did not create an Indexingo account, you can ignore this email.</p>
-```
+The HTML email itself deliberately does not use a JavaScript clipboard button: email clients commonly block script-based interactions. Users select/long-press the code in the email and copy it. The Indexingo verification screen provides **Paste code** and **Copy code** controls for supported browsers, with manual paste as a fallback.
 
 The app verifies this code with Supabase Auth `verifyOtp({ email, token, type: "email" })`. Do not replace this with a frontend-generated code or store OTPs in the application database.
 6. Configure custom SMTP or a Send Email hook before using this template for public users. This Supabase project was created on 11 December 2026 and is on the Free plan: projects created on or after 3 June 2026 cannot edit email templates while using the built-in email service. The built-in sender is also limited to pre-authorised team addresses and currently two emails per hour; it is not suitable for public signups.
@@ -155,7 +150,7 @@ An erasure request is a request for review, not an immediate account-deletion op
 - Vercel production has its Supabase URL and publishable/legacy anon keys configured. The authentication-hardening Preview branch has its own branch-scoped Supabase URL, publishable key and legacy anon key. The scheduled recheck endpoint has separately generated sensitive `CRON_SECRET` values for production and the Preview branch.
 - No `INDEXINGO_ADMIN_EMAILS` variable was present in the Vercel project's listed environment variables. Add only the actual verified owner email after the corresponding Supabase Auth account is confirmed and the first owner membership has been safely bootstrapped.
 - Supabase Auth Google provider credentials and custom SMTP settings are not exposed by the connected Supabase tools. They still require the Google OAuth Client ID/Secret and a verified SMTP sender/domain and credentials from the chosen mail provider. Do not put provider secrets in GitHub or client-side Vercel variables.
-- Email OTP signup UI and `verifyOtp` handling are implemented on the feature branch. Actual signup-code delivery is not yet end-to-end verified: the project was created on 11 December 2026 on the Free plan, so the confirmation template using `{{ .Token }}` requires custom SMTP or a Send Email hook. Configure and verify a sender domain before public registration.
+- Email OTP signup UI and `verifyOtp` handling are implemented on the feature branch. The verification screen includes clipboard paste/copy actions. A responsive branded HTML confirmation template is stored at `docs/email-templates/indexingo-signup-otp.html`. Actual signup-code delivery is not yet end-to-end verified: the project was created on 11 December 2026 on the Free plan, so the custom confirmation template using `{{ .Token }}` requires custom SMTP or a Send Email hook. Configure and verify a sender domain before public registration.
 - Supabase's built-in SMTP service on Free projects is limited to pre-authorised team addresses and a current limit of two emails per hour; it is not suitable for public production signup/recovery delivery. Custom SMTP is supported on Free plans according to current Supabase documentation.
 - Google's app identity-only login request currently asks for `openid email profile`. Any separate Google API integration that requests sensitive or restricted scopes requires a separate scope review and may require Google's OAuth verification.
 
@@ -177,7 +172,7 @@ The DPDP Rules, 2025 were notified on 13 November 2025 with phased commencement.
 
 - No local `npm run build` or automated browser suite has been run. A Vercel Preview build did pass TypeScript checks, generated all 60 static pages, created serverless functions and reached READY; the latest commit still requires its own preview build.
 - The Vercel production deployment has not been changed. Preview route checks and live auth end-to-end tests remain separate from the successful build check.
-- Email OTP logic is implemented but the live signup OTP flow still requires the Confirm signup template to contain `{{ .Token }}`, Confirm email to remain enabled, and custom SMTP or a Send Email hook. Email delivery and OTP redemption have not yet been end-to-end tested.
+- Email OTP logic and the copy/paste controls are implemented. The public Privacy Notice now describes the actual Google sign-in scopes (`openid email profile`) and separates basic sign-in from optional Google integrations. The live signup OTP flow still requires the Confirm signup template to contain `{{ .Token }}`, Confirm email to remain enabled, and custom SMTP or a Send Email hook. Email delivery and OTP redemption have not yet been end-to-end tested.
 - Google OAuth, password reset, and session-expiry flows still require live end-to-end testing after provider configuration.
 - TOTP MFA and app-observed session history have been implemented, but live authenticator enrollment and challenge flows still require end-to-end testing with a real account.
 - Personal data export is implemented as a user-authenticated JSON download. It is capped at 5,000 rows per table and returns warnings for unavailable tables.
