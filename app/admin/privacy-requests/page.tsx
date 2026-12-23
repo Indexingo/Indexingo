@@ -101,7 +101,7 @@ export default function AdminPrivacyRequestsPage() {
       {message && <p className="account-message success" role="status">{message}</p>}
       {!loading && requests.length === 0 && !error && <div className="admin-state">There are no privacy requests in the queue.</div>}
       <div className="privacy-admin-list">{requests.map(request => <article className="privacy-admin-item" key={request.id}>
-        <div className="privacy-admin-title"><div><strong>{typeLabels[request.request_type] || request.request_type}</strong><span>{request.email}</span></div><span className={"privacy-admin-status status-" + request.status}>{request.status.replaceAll("_", " ")}</span></div>
+        <div className="privacy-admin-title"><div><strong>{typeLabels[request.request_type] || request.request_type}</strong><span>{request.email}</span></div><span className={"privacy-admin-status status-" + request.status}>{request.status.replace(/_/g, " ")}</span></div>
         <p className="privacy-admin-details">{request.details || "No additional details supplied."}</p>
         <small>Submitted {new Date(request.created_at).toLocaleString()} · Request ID {request.id}</small>
         {request.internal_note && <p className="privacy-admin-existing-note"><strong>Last internal note:</strong> {request.internal_note}</p>}
