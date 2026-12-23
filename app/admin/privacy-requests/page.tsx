@@ -7,6 +7,7 @@ import "../admin.css";
 import "./privacy-requests.css";
 
 type RequestStatus = "received" | "in_review" | "completed" | "declined";
+type ErasureImpact = { record_group: string; record_count: number; deletion_blocker: boolean; handling_note: string };
 type PrivacyRequest = {
   id: string;
   user_id: string;
@@ -41,6 +42,8 @@ export default function AdminPrivacyRequestsPage() {
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [erasureImpacts, setErasureImpacts] = useState<Record<string, ErasureImpact[]>>({});
+  const [impactBusyId, setImpactBusyId] = useState("");
 
   const load = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
@@ -90,6 +93,21 @@ export default function AdminPrivacyRequestsPage() {
     }
   }
 
+  async function checkErasureImpact(request: PrivacyRequest) {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase || request.request_type !== "erasure") return;
+    setImpactBusyId(request.id); setError(""); setMessage("");
+    try {
+      const { data, error: impactError } = await supabase.rpc("admin_data_erasure_preflight", { p_user_id: request.user_id });
+      if (impactError) throw new Error("Erasure impact could not be checked. Confirm owner/admin permissions.");
+      setErasureImpacts(current => ({ ...current, [request.id]: (data || []) as ErasureImpact[] }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Erasure impact could not be checked.");
+    } finally {
+      setImpactBusyId("");
+    }
+  }
+
   return <main className="admin-page"><div className="admin-wrap">
     <section className="admin-hero">
       <span className="admin-eyebrow">INDEXINGO · DATA PROTECTION</span>
@@ -105,6 +123,17 @@ export default function AdminPrivacyRequestsPage() {
       <div className="privacy-admin-list">{requests.map(request => <article className="privacy-admin-item" key={request.id}>
         <div className="privacy-admin-title"><div><strong>{typeLabels[request.request_type] || request.request_type}</strong><span>{request.email}</span></div><span className={"privacy-admin-status status-" + request.status}>{request.status.replace(/_/g, " ")}</span></div>
         <p className="privacy-admin-details">{request.details || "No additional details supplied."}</p>
+        {request.request_type === "erasure" && <div className="privacy-erasure-check">
+          <button className="account-secondary-button" type="button" disabled={impactBusyId === request.id} onClick={() => void checkErasureImpact(request)}>{impactBusyId === request.id ? "Checking…" : "Check erasure impact"}</button>
+          {erasureImpacts[request.id] && <div className="privacy-erasure-results">
+            <strong>Data disposition preflight · read-only</strong>
+            {erasureImpacts[request.id].map((impact, index) => <div className="privacy-erasure-row" key={request.id + "-" + index}>
+              <div><b>{impact.record_group}</b><span>{impact.handling_note}</span></div>
+              <div className="privacy-erasure-count"><strong>{impact.record_count}</strong><span>{impact.deletion_blocker ? "Retention blocker" : "Review"}</span></div>
+            </div>)}
+            <p>This check does not delete, anonymise or alter any records. Do not mark an erasure request complete until identity verification, legal retention review and the approved disposition have been completed.</p>
+          </div>}
+        </div>}
         <small>Submitted {new Date(request.created_at).toLocaleString()} · Request ID {request.id}</small>
         {request.internal_note && <p className="privacy-admin-existing-note"><strong>Last internal note:</strong> {request.internal_note}</p>}
         <div className="privacy-admin-controls">
