@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type TotpFactor = {
@@ -98,7 +98,7 @@ export default function AccountMfaManager() {
     }
   }
 
-  async function verifyCode(event: React.FormEvent<HTMLFormElement>) {
+  async function verifyCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !factorId || !challengeId) return;
     if (!/^\d{6}$/.test(code.trim())) {
@@ -164,7 +164,7 @@ export default function AccountMfaManager() {
         <img src={qrCode} alt="TOTP setup QR code for Indexingo" width="192" height="192"/>
         <p className="field-hint">Or enter this setup key manually in your authenticator app:</p>
         <code className="account-mfa-secret">{secret}</code>
-        <button type="button" className="account-secondary-button" onClick={() => void navigator.clipboard.writeText(secret)}>Copy setup key</button>
+        <button type="button" className="account-secondary-button" onClick={() => void navigator.clipboard.writeText(secret).catch(() => setError("Clipboard access is unavailable. Copy the setup key manually."))}>Copy setup key</button>
       </div>}
 
       {factorId && challengeId && <form className="account-mfa-verify" onSubmit={verifyCode}>
