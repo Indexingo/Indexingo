@@ -12,7 +12,7 @@ import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://indexingo.vercel.app").replace(/\/$/, "");
-const indexingoIcon = "/favicon.ico?v=5";
+const indexingoIcon = "/favicon.ico?v=6";
 const indexingoAppleIcon = "/Indexingo.png";
 const configuredGtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim() || "GTM-PGN33W9V";
 const gtmId = configuredGtmId && /^GTM-[A-Z0-9]+$/.test(configuredGtmId) ? configuredGtmId : undefined;
@@ -30,8 +30,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: indexingoIcon, type: "image/x-icon", sizes: "16x16 32x32 48x48" },
-      { url: "/indexingo-site-icon-v4.png", type: "image/png", sizes: "64x64" },
+      { url: indexingoIcon, type: "image/x-icon", sizes: "16x16 24x24 32x32 48x48 64x64 128x128 256x256" },
     ],
     shortcut: [{ url: indexingoIcon, type: "image/x-icon" }],
     apple: [{ url: indexingoAppleIcon }],
