@@ -1,0 +1,53 @@
+/* Indexingo shared UI polish: consistent controls, surfaces, and responsive behavior. */
+:root{
+  --ui-radius-sm:10px;--ui-radius-md:14px;--ui-radius-lg:20px;
+  --ui-border:rgba(111,128,158,.20);
+  --ui-focus:rgba(91,105,239,.22);
+  --ui-control-bg:rgba(255,255,255,.78);
+  --ui-control-shadow:0 5px 16px rgba(46,62,105,.055);
+}
+html.theme-dark{
+  --ui-border:rgba(220,229,244,.14);
+  --ui-focus:rgba(139,151,255,.24);
+  --ui-control-bg:rgba(29,36,49,.86);
+  --ui-control-shadow:0 6px 18px rgba(0,0,0,.16);
+}
+button,input,select,textarea{font-family:inherit}
+button:not(:disabled),[role="button"],a{ -webkit-tap-highlight-color:transparent }
+button:not(:disabled){touch-action:manipulation}
+:where(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){
+  border-radius:var(--ui-radius-sm);
+  border-color:var(--ui-border);
+  box-shadow:var(--ui-control-shadow);
+}
+:where(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea):focus-visible{
+  outline:0;
+  border-color:#7885ed;
+  box-shadow:0 0 0 4px var(--ui-focus),var(--ui-control-shadow);
+}
+:where(button,a,[role=button]):focus-visible{
+  outline:3px solid rgba(105,119,238,.55);
+  outline-offset:3px;
+}
+:where(button:not(.unstyled),[role=button]){
+  transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+:where(button:not(:disabled),[role=button]):active{transform:translateY(1px)}
+:where(.glass,.glass-panel,.account-panel,.admin-panel,.listing-card,.submit-card){
+  border-color:var(--ui-border);
+  border-radius:var(--ui-radius-lg);
+}
+:where(table){max-width:100%;border-collapse:separate;border-spacing:0}
+:where(img,video,iframe){max-width:100%}
+:where(textarea){resize:vertical}
+:where(label){overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+@media(max-width:700px){
+  :where(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){font-size:16px}
+  :where(button){max-width:100%}
+  :where(.glass,.glass-panel,.account-panel,.admin-panel,.listing-card,.submit-card){border-radius:16px}
+  :where(.button-row,.form-actions,.action-row){flex-wrap:wrap}
+  :where(.button-row button,.form-actions button,.action-row button){min-width:0}
+}
