@@ -247,3 +247,12 @@ body.theme-dark .email-otp-copy,body.theme-dark .email-otp-hint{color:#aab8cb}
 .email-otp-tool-button:focus-visible{outline:3px solid rgba(91,111,226,.28);outline-offset:2px}
 html.theme-dark .email-otp-tool-button{background:linear-gradient(145deg,#26384e,#1a2a3d);border-color:rgba(175,201,230,.2);color:#d8e8fa}
 @media(max-width:420px){.email-otp-tools{display:grid;grid-template-columns:1fr 1fr}.email-otp-tool-button{min-width:0}}
+
+/* Password visibility controls: icon-only, fixed square hit target. */
+.account-password-field .password-visibility-toggle{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 42px!important;width:42px!important;min-width:42px!important;height:42px!important;
+  padding:0!important;white-space:nowrap!important;word-break:normal!important;overflow:hidden!important;
+}
+.account-password-field .password-visibility-toggle svg{display:block!important;width:18px!important;height:18px!important;flex:0 0 18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+@media(max-width:480px){.account-password-field .password-visibility-toggle{flex-basis:40px!important;width:40px!important;min-width:40px!important;height:40px!important}}
