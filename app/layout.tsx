@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./responsive-polish.css";
 import "./cookie-consent.css";
+import "./ui-system.css";
 import "./site-header.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import CookieConsent from "@/components/cookie-consent";
