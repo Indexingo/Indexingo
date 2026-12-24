@@ -12,7 +12,7 @@ import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://indexingo.vercel.app").replace(/\/$/, "");
-const indexingoIcon = "/favicon.ico?v=6";
+const indexingoIcon = "/favicon.ico?v=7";
 const indexingoAppleIcon = "/Indexingo.png";
 const configuredGtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim() || "GTM-PGN33W9V";
 const gtmId = configuredGtmId && /^GTM-[A-Z0-9]+$/.test(configuredGtmId) ? configuredGtmId : undefined;
