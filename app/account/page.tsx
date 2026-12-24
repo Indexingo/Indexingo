@@ -28,7 +28,7 @@ function getSignupAuthErrorMessage(
   }
 
   if (
-    authError.status >= 500 ||
+    (authError.status ?? 0) >= 500 ||
     code === "unexpected_failure" ||
     /error sending confirmation email|smtp/.test(message)
   ) {
