@@ -176,7 +176,7 @@ export function SiteHeader() {
     <header ref={headerRef} className="site-chrome-header glass-panel site-unified-header">
       <div className="site-header-top">
         <Link className="site-brand" href="/" aria-label="Indexingo home" onClick={() => setMenuOpen(false)}>
-          <img src="/Indexingo.png?v=2" alt="Indexingo logo" width="48" height="48" />
+          <img src="/indexingo-brand-logo.png?v=1" alt="Indexingo logo" width="48" height="48" />
           <span><strong>indexingo</strong><small>URL INDEXING &amp; SEO TOOLKIT</small></span>
         </Link>
         <div className="site-header-actions">
@@ -248,7 +248,7 @@ export function SiteHeader() {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
           </button>
           <div className="auth-entry-brand">
-            <img src="/Indexingo.png?v=2" alt="Indexingo logo" width="46" height="46" />
+            <img src="/indexingo-brand-logo.png?v=1" alt="Indexingo logo" width="46" height="46" />
             <span><strong>indexingo</strong><small>URL INDEXING &amp; SEO TOOLKIT</small></span>
           </div>
           <span className="auth-entry-eyebrow">WELCOME TO INDEXINGO</span>
@@ -290,7 +290,7 @@ export function SiteFooter() {
       <div className="footer-main">
         <div className="footer-intro">
           <Link className="site-brand footer-logo" href="/">
-            <img src="/Indexingo.png?v=2" alt="Indexingo logo" width="48" height="48" />
+            <img src="/indexingo-brand-logo.png?v=1" alt="Indexingo logo" width="48" height="48" />
             <span><strong>indexingo</strong><small>URL INDEXING &amp; SEO TOOLKIT</small></span>
           </Link>
           <p>Practical URL audits, indexing guidance and Search Console workflows — designed to make technical SEO easier to understand.</p>

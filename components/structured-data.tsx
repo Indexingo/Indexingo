@@ -8,7 +8,7 @@ const graph = {
       "@id": site + "/#organization",
       name: "Indexingo",
       url: site,
-      logo: { "@type": "ImageObject", url: site + "/indexingo-icon.svg" },
+      logo: { "@type": "ImageObject", url: site + "/indexingo-brand-logo.png" },
       email: "rishabhgoko@gmail.com",
       telephone: "+91-73111-70851",
     },
