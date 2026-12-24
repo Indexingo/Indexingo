@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: indexingoIcon, type: "image/x-icon", sizes: "16x16 24x24 32x32 48x48 64x64 128x128 256x256" },
+      { url: indexingoIcon, type: "image/x-icon", sizes: "16x16 32x32" },
     ],
     shortcut: [{ url: indexingoIcon, type: "image/x-icon" }],
     apple: [{ url: indexingoAppleIcon }],
