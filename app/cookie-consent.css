@@ -97,3 +97,13 @@ html.theme-dark .site-unified-footer .footer-col>.footer-privacy-settings:hover{
   .cookie-consent-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
   .cookie-consent-actions button{min-width:0;min-height:30px;padding:6px 7px;font-size:9px}
 }
+
+@media(max-width:480px){
+  .cookie-consent-panel{align-items:stretch;flex-direction:column;gap:7px;padding:10px 12px}
+  .cookie-consent-panel>div:first-child{display:block;width:100%;min-width:0}
+  .cookie-consent-panel strong{display:block;margin:0 0 3px;font-size:10px;line-height:1.25}
+  .cookie-consent-panel p{display:block;margin:0;font-size:9px;line-height:1.35;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+  .cookie-consent-panel a{font-size:9px;white-space:nowrap}
+  .cookie-consent-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px;margin:0}
+  .cookie-consent-actions button{min-width:0;min-height:32px;padding:6px 8px;font-size:9px}
+}
