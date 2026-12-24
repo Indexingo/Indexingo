@@ -28,6 +28,7 @@ export function SiteHeader() {
   const [authPromptOpen, setAuthPromptOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const authTriggerRef = useRef<HTMLAnchorElement | null>(null);
+  const authPromptAttemptedRef = useRef(false);
   const authDialogRef = useRef<HTMLElement | null>(null);
   const authCloseRef = useRef<HTMLButtonElement | null>(null);
 
@@ -81,20 +82,24 @@ export function SiteHeader() {
       pathname.startsWith("/admin") ||
       pathname.startsWith("/auth");
 
-    if (!authChecked || accountEmail || isAuthOrAdminPage || authPromptOpen) return;
+    if (!authChecked || accountEmail || isAuthOrAdminPage || authPromptOpen || authPromptAttemptedRef.current) return;
 
     try {
-      if (window.sessionStorage.getItem("indexingo-signup-popup-seen-v1") === "1") return;
+      if (window.sessionStorage.getItem("indexingo-signup-popup-seen-v1") === "1") {
+        authPromptAttemptedRef.current = true;
+        return;
+      }
     } catch {
-      // Continue without session storage; the dialog still works in restricted browsers.
+      // The in-memory ref below prevents repeated openings when storage is unavailable.
     }
 
     const timer = window.setTimeout(() => {
+      if (authPromptAttemptedRef.current) return;
+      authPromptAttemptedRef.current = true;
       try {
-        if (window.sessionStorage.getItem("indexingo-signup-popup-seen-v1") === "1") return;
         window.sessionStorage.setItem("indexingo-signup-popup-seen-v1", "1");
       } catch {
-        // The in-memory open state still prevents duplicate openings during this mount.
+        // The in-memory ref still remembers that the visitor has seen the popup.
       }
       setAuthPromptOpen(true);
     }, 650);
