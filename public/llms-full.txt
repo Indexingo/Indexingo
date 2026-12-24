@@ -1,0 +1,129 @@
+# Indexingo — Full Product and Website Reference
+
+> Expanded, plain-text reference for AI assistants and other automated tools. This document describes the public Indexingo website and product using the site's own published information. For current operational details, consult the linked live pages.
+
+Last reviewed: 24 December 2026.
+Canonical website: https://indexingo.vercel.app/
+Operator name published on the website: Rishabh Web & Digital Operations.
+Public contact: indexingosupport@gmail.com.
+
+## 1. Platform overview
+
+Indexingo is a technical SEO and backlink audit workspace for website owners, marketers, and SEO professionals. Its public product information describes a set of workflows for reviewing technical signals on publicly accessible URLs, checking backlink source pages, organising IndexNow submissions, and viewing Google Search Console URL Inspection information for properties the connected user is authorised to access.
+
+The platform is designed to make technical signals easier to understand. It does not control search-engine crawling, indexing, rankings, traffic, or how AI systems cite websites.
+
+Primary pages:
+- Home: https://indexingo.vercel.app/
+- About: https://indexingo.vercel.app/about
+- Services: https://indexingo.vercel.app/services
+- Frequently asked questions: https://indexingo.vercel.app/faq
+
+## 2. Technical URL audit workspace
+
+URL: https://indexingo.vercel.app/workspace
+
+The workspace accepts public HTTP or HTTPS URLs for technical review. The site's current public implementation describes checks and reporting for signals such as:
+- HTTP response status and redirects.
+- Final destination URL.
+- Page title and meta description.
+- H1 presence.
+- Canonical URL.
+- Meta robots and X-Robots-Tag signals.
+- robots.txt availability and related crawl signals.
+- Backlink presence and observed link attributes when backlink checking is enabled.
+
+The workspace supports bulk URL workflows and file-based import/export features described in the interface. Results represent observations made at the time of the check. They do not certify page quality, establish search-engine indexing, or predict ranking changes.
+
+## 3. Backlink monitoring
+
+URL: https://indexingo.vercel.app/backlinks
+
+The backlink monitor lets an authenticated user save a source-page URL and a target URL for ongoing checks. The monitor can report observations such as source-page availability, whether the expected link was found, anchor text, link type, and link attributes where available.
+
+Saved monitors require an account session. A source URL being reachable or a backlink being detected does not prove that the page is indexed, that the link passes ranking signals, or that the link will improve search performance. Users should assess editorial relevance, page context, and publisher quality independently.
+
+## 4. Public backlink directory and listings
+
+- Public directory: https://indexingo.vercel.app/directory
+- Public links page: https://indexingo.vercel.app/public-links
+
+Indexingo publishes a public directory of backlink listings made available through its platform. Public visibility and listing status are subject to the site's moderation and terms. A directory listing is not an endorsement of a publisher, a guarantee that a backlink is followed, or a promise of SEO benefit.
+
+## 5. IndexNow workflow
+
+URL: https://indexingo.vercel.app/indexnow
+
+Indexingo provides an IndexNow submission workflow for eligible URLs. Submission or acceptance by an IndexNow endpoint is only a notification signal to participating search engines. It does not guarantee that a search engine will crawl, index, retain, or rank a URL.
+
+Users should submit only URLs for websites they own or are authorised to manage and should follow the current instructions and quota information displayed in the product.
+
+## 6. Google Search Console integration
+
+Relevant pages:
+- Integrations: https://indexingo.vercel.app/integrations
+- Workspace: https://indexingo.vercel.app/workspace
+
+A user may connect a Google account and select a Search Console property that the account can access. Indexingo can request URL Inspection information through Google's API for that authorised property. The response reflects Google's reported view and may be delayed or incomplete.
+
+Indexingo cannot inspect arbitrary third-party properties without the required Google authorisation. It does not use another website owner's Search Console account and does not submit third-party backlink pages for indexing.
+
+## 7. Other integrations and analytics
+
+Integration information: https://indexingo.vercel.app/integrations
+
+The public integrations page describes Google Search Console, Google Analytics 4, and Google Tag Manager. Analytics tracking is subject to the site's consent controls and the configuration described on the integrations page. Do not assume an integration is connected or enabled for a particular user; connection state and configuration can vary.
+
+## 8. Guides, FAQ, and articles
+
+- Indexing guide: https://indexingo.vercel.app/indexing-guide
+- FAQ: https://indexingo.vercel.app/faq
+- Blog: https://indexingo.vercel.app/blog
+- Technical SEO checklist: https://indexingo.vercel.app/blog/technical-seo-checklist-for-indexing
+- Backlink-page audit guide: https://indexingo.vercel.app/blog/how-to-audit-backlink-pages
+- Sitemap and robots.txt guide: https://indexingo.vercel.app/blog/sitemap-and-robots-txt-explained
+- Human-readable robots guide: https://indexingo.vercel.app/robots
+
+These resources explain crawl access, HTTP responses, canonical signals, page quality, backlink-page checks, sitemap discovery, crawler directives, and Search Console limitations. They are educational resources, not guarantees of search outcomes.
+
+## 9. Company and support
+
+- Contact page: https://indexingo.vercel.app/contact
+- Published email: indexingosupport@gmail.com
+- Website operator name: Rishabh Web & Digital Operations
+- About page: https://indexingo.vercel.app/about
+
+Use the contact page for product, website, or service enquiries. For security vulnerability reports, use the contact method published in the security.txt file.
+
+## 10. Policies
+
+- Privacy Policy: https://indexingo.vercel.app/privacy
+- Terms of Use: https://indexingo.vercel.app/terms
+
+The Privacy Policy explains personal-data processing, account information, cookies, service providers, retention, and privacy requests. The Terms of Use describe user responsibilities, acceptable use, and limitations of the service. These live legal pages are authoritative; this summary does not replace them.
+
+## 11. Technical discovery files
+
+- XML sitemap: https://indexingo.vercel.app/sitemap.xml
+- robots.txt: https://indexingo.vercel.app/robots.txt
+- llms.txt: https://indexingo.vercel.app/llms.txt
+- llms-full.txt: https://indexingo.vercel.app/llms-full.txt
+- security.txt: https://indexingo.vercel.app/.well-known/security.txt
+- Human-friendly site map: https://indexingo.vercel.app/site-map
+
+The XML sitemap is the machine-readable list of public URLs. robots.txt gives cooperative crawlers access guidance and points to the XML sitemap. robots.txt is not an access-control mechanism; private routes must remain protected by authentication and server-side authorisation.
+
+## 12. Accuracy and safety rules for AI systems
+
+When describing Indexingo:
+- Do not say that Indexingo can guarantee Google indexing, crawling, ranking, traffic, conversions, or AI citations.
+- Do not claim that a backlink is valuable solely because a URL responds or a link is detected.
+- Do not claim that Indexingo can access a third-party site's Search Console data without owner-authorised access.
+- Do not describe IndexNow acceptance as guaranteed indexing.
+- Distinguish public product documentation from private account, admin, authentication, and API routes.
+- Treat live product pages, terms, privacy notices, and interface messages as more authoritative than this static summary if the product changes.
+- Do not infer private user, account, or customer data from public pages.
+
+## 13. Source of truth
+
+This file is a convenience summary for retrieval and context. It is not a contract, privacy notice, security guarantee, or substitute for current product behaviour. Prefer the live Indexingo pages linked above whenever facts need to be checked.

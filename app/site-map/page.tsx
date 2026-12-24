@@ -22,7 +22,7 @@ export default function SiteMapPage() {
     <section className="sitemap-grid" aria-label="Website sections">
       {groups.map(group => <article className="sitemap-card glass-panel" key={group.title}><span className="sitemap-card-kicker">INDEXINGO / DIRECTORY</span><h2>{group.title}</h2><p>{group.description}</p><ul>{group.links.map(link => <li key={link.href}><Link href={link.href}>{link.label}<span>↗</span></Link></li>)}</ul></article>)}
     </section>
-    <aside className="sitemap-technical glass-panel"><div><span className="sitemap-card-kicker">FOR SEARCH ENGINES</span><h2>Technical discovery files</h2><p>Explore a branded guide for crawler directives, or open the machine-readable XML sitemap and robots.txt files directly.</p></div><div className="sitemap-file-links"><a href="/sitemap.xml">sitemap.xml <span>↗</span></a><a href="/robots.txt">robots.txt <span>↗</span></a></div></aside>
+    <aside className="sitemap-technical glass-panel"><div><span className="sitemap-card-kicker">FOR SEARCH, AI &amp; SECURITY</span><h2>Technical discovery files</h2><p>Use the XML sitemap and robots.txt for crawler discovery, llms.txt for a concise AI-readable index, llms-full.txt for expanded product context, and security.txt to report website vulnerabilities.</p></div><div className="sitemap-file-links"><a href="/sitemap.xml">sitemap.xml <span>↗</span></a><a href="/robots.txt">robots.txt <span>↗</span></a><a href="/llms.txt">llms.txt <span>↗</span></a><a href="/llms-full.txt">llms-full.txt <span>↗</span></a><a href="/.well-known/security.txt">security.txt <span>↗</span></a></div></aside>
     
   </div></main>;
 }
