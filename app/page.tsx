@@ -235,7 +235,7 @@ export default function Home() {
               <div className="glass workspace-main">
                 <div className="panel-title-row"><div><span className="step-label">01 / INPUT</span><h3>Add backlink URLs</h3></div><span className="count-pill">{urls.length} unique URL{urls.length === 1 ? "" : "s"}</span></div>
                 <label className="step-label" htmlFor="backlink-target-url">YOUR WEBSITE / DESTINATION URL (REQUIRED)</label>
-                <input id="backlink-target-url" className="url-input" type="url" required value={targetUrl} onChange={(event) => setTargetUrl(event.target.value)} placeholder="https://theglamsutra.com/" aria-label="Destination website URL for backlink detection" />
+                <input id="backlink-target-url" className="url-input" type="url" required value={targetUrl} onChange={(event) => setTargetUrl(event.target.value)} placeholder="https://example.com/" aria-label="Destination website URL for backlink detection" />
                 <p className="muted-copy">Enter the page your publisher URLs should link to. www/non-www and trailing-slash differences are normalized.</p>
                 <textarea
                   className="url-input"
@@ -268,24 +268,6 @@ export default function Home() {
                 </ul>
                 <div className="coverage-foot"><span className="status-dot" /> <span>{gscConnected ? "Search Console connected — Google index can be checked for matching properties" : "Google index status requires Search Console access"}</span></div>
               </aside>
-            </div>
-            <div className="glass gsc-inline-panel">
-              <div>
-                <span className="step-label">GOOGLE INDEX VERIFICATION</span>
-                <h3>{gscConnected ? "Search Console is connected" : "Verify the real Google index status"}</h3>
-                <p>{gscConnected ? "URLs belonging to properties you manage are checked against Google's indexed data during the audit." : "Connect the Google account that owns the Search Console property. Indexingo can then show Google's actual indexed verdict instead of guessing from HTTP and robots signals."}</p>
-              </div>
-              {gscConnected ? <div className="gsc-inline-controls">
-                <label>Search Console property
-                  <select value={gscSiteUrl} onChange={(event) => setGscSiteUrl(event.target.value)} disabled={gscLoading}>
-                    <option value="">{gscLoading ? "Loading properties…" : "Select a property"}</option>
-                    {gscSites.map((site) => <option key={site.siteUrl} value={site.siteUrl}>{site.siteUrl} — {site.permissionLevel}</option>)}
-                  </select>
-                </label>
-                <button className="button button-secondary" onClick={loadGoogleSites} disabled={gscLoading}>↻ Refresh properties</button>
-                <button className="subtle-button" onClick={async () => { await fetch("/api/google/disconnect", { method: "POST" }); setGscConnected(false); setGscSites([]); setGscSiteUrl(""); }}>Disconnect</button>
-              </div> : <a className="button button-primary" href="/api/google/connect">Connect Google Search Console ↗</a>}
-              {gscError && <p className="gsc-inline-error" role="alert">{gscError}</p>}
             </div>
           </section>
 
@@ -320,10 +302,10 @@ export default function Home() {
           <section className="faq-section">
             <div className="eyebrow"><span className="eyebrow-line" /> CLEAR ANSWERS</div><h2>Frequently asked questions</h2>
             <div className="faq-grid">
-              <article className="glass faq-card"><h3>Does Indexingo submit my URLs to Google?</h3><p>No. This version checks public technical signals only. It does not submit URLs to Google or claim that a URL is indexed.</p></article>
-              <article className="glass faq-card"><h3>Can I check backlink URLs?</h3><p>Yes, if the URLs are publicly accessible. The audit can inspect technical responses, but it cannot access private site data or request indexing on another owner's behalf.</p></article>
-              <article className="glass faq-card"><h3>Does a successful audit guarantee indexing?</h3><p>No. It only helps identify some technical signals. Google independently decides what it crawls, indexes and shows in search results.</p></article>
-              <article className="glass faq-card"><h3>How can I confirm indexing?</h3><p>Use Search Console URL Inspection for a property you own or have permission to access. A public site: search is only a rough check, not a complete status report.</p></article>
+              <details className="glass faq-card"><summary>Does Indexingo submit my URLs to Google?</summary><p>No. This version checks public technical signals only. It does not submit URLs to Google or claim that a URL is indexed.</p></details>
+              <details className="glass faq-card"><summary>Can I check backlink URLs?</summary><p>Yes, if the URLs are publicly accessible. The audit can inspect technical responses, but it cannot access private site data or request indexing on another owner's behalf.</p></details>
+              <details className="glass faq-card"><summary>Does a successful audit guarantee indexing?</summary><p>No. It only helps identify some technical signals. Google independently decides what it crawls, indexes and shows in search results.</p></details>
+              <details className="glass faq-card"><summary>How can I confirm indexing?</summary><p>Use Search Console URL Inspection for a property you own or have permission to access. A public site: search is only a rough check, not a complete status report.</p></details>
             </div>
           </section>
         </main>
