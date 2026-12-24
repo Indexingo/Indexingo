@@ -12,6 +12,38 @@ type Profile = { full_name: string; username: string | null; website: string | n
 type Mode = "signin" | "signup" | "forgot";
 const reservedUsernames = new Set(["api","account","admin","about","backlinks","backlink-listings","backlink-submit","contact","faq","public-links","indexing-guide","indexnow","integrations","privacy","robots","services","site-map","terms","u","workspace","login","signup","settings","help","support","search","create","dashboard","profile","root","administrator","auth","sitemap","icon","opengraph-image","error","not-found","global-error","layout","page"]);
 
+function getSignupAuthErrorMessage(
+  authError: { code?: string; status?: number; message?: string },
+  action: "signup" | "resend" = "signup",
+) {
+  const code = String(authError.code || "").toLowerCase();
+  const message = String(authError.message || "").toLowerCase();
+
+  if (authError.status === 429 || code === "over_email_send_rate_limit" || /rate limit|too many requests/.test(message)) {
+    return "Too many verification emails have been requested. Please wait a moment before trying again.";
+  }
+
+  if (code === "signup_disabled") {
+    return "New account registration is temporarily unavailable. Please try again later.";
+  }
+
+  if (
+    authError.status >= 500 ||
+    code === "unexpected_failure" ||
+    /error sending confirmation email|smtp/.test(message)
+  ) {
+    return "We couldn't send the verification email because the email service is temporarily unavailable. This does not mean your email is already registered. Please try again later or contact Indexingo support.";
+  }
+
+  if (code === "user_already_exists" || code === "email_exists" || /already registered|already exists/.test(message)) {
+    return "We couldn't complete signup for this email. Check the address, or try signing in or using password reset if you have used it before.";
+  }
+
+  return action === "resend"
+    ? "We couldn't send a new verification code. Please try again. If the problem continues, contact Indexingo support."
+    : "We couldn't complete account creation. Please check your details and try again. If the problem continues, contact Indexingo support.";
+}
+
 export default function AccountPage() {
   const router = useRouter();
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
@@ -127,7 +159,7 @@ export default function AccountPage() {
         if (availabilityError) throw new Error("Could not verify username availability. Please try again.");
         if (usernameAvailable !== true) throw new Error("Username is unavailable or reserved. Please choose another username.");
         const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim(), username: cleanUsername, terms_accepted: true, terms_version: "2026-12-08", privacy_notice_version: "2026-12-08" }, emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/account?verified=1") } });
-        if (authError) throw new Error("We could not complete account creation. If you already have an account, sign in or use password reset.");
+        if (authError) throw new Error(getSignupAuthErrorMessage(authError));
         if (!data.user) throw new Error("We could not complete account creation. Please check your details and try again.");
         if (data.session) {
           await supabase.auth.signOut({ scope: "local" });
@@ -270,7 +302,7 @@ export default function AccountPage() {
       type: "signup",
       email: email.trim(),
     });
-    if (resendError) setError("We could not send a new verification code. Please wait a moment and try again.");
+    if (resendError) setError(getSignupAuthErrorMessage(resendError, "resend"));
     else setNotice("A new 6-digit verification code has been sent. Check your inbox and spam folder.");
     setBusy(false);
   }
