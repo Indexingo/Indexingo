@@ -22,17 +22,18 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authPromptOpen, setAuthPromptOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
-  const authTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const authTriggerRef = useRef<HTMLAnchorElement | null>(null);
   const authDialogRef = useRef<HTMLElement | null>(null);
   const authCloseRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const client = getSupabaseBrowserClient();
-    if (!client) return;
+    if (!client) { setAuthChecked(true); return; }
     const verifyAdmin = async (token?: string) => {
       if (!token) { setIsAdmin(false); return; }
       try {
@@ -48,11 +49,13 @@ export function SiteHeader() {
     };
     void client.auth.getSession().then(({ data }) => {
       setAccountEmail(data.session?.user.email || null);
+      setAuthChecked(true);
       void verifyAdmin(data.session?.access_token);
       void loadAvatar(data.session?.user.id);
-    });
+    }).catch(() => setAuthChecked(true));
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       setAccountEmail(session?.user.email || null);
+      setAuthChecked(true);
       void verifyAdmin(session?.access_token);
       void loadAvatar(session?.user.id);
     });
@@ -69,6 +72,35 @@ export function SiteHeader() {
     setServicesOpen(false);
     setAuthPromptOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    const isAuthOrAdminPage =
+      pathname === "/account" ||
+      pathname.startsWith("/account/") ||
+      pathname === "/forgot-password" ||
+      pathname.startsWith("/admin") ||
+      pathname.startsWith("/auth");
+
+    if (!authChecked || accountEmail || isAuthOrAdminPage || authPromptOpen) return;
+
+    try {
+      if (window.sessionStorage.getItem("indexingo-signup-popup-seen-v1") === "1") return;
+    } catch {
+      // Continue without session storage; the dialog still works in restricted browsers.
+    }
+
+    const timer = window.setTimeout(() => {
+      try {
+        if (window.sessionStorage.getItem("indexingo-signup-popup-seen-v1") === "1") return;
+        window.sessionStorage.setItem("indexingo-signup-popup-seen-v1", "1");
+      } catch {
+        // The in-memory open state still prevents duplicate openings during this mount.
+      }
+      setAuthPromptOpen(true);
+    }, 650);
+
+    return () => window.clearTimeout(timer);
+  }, [authChecked, accountEmail, pathname, authPromptOpen]);
 
   useEffect(() => {
     if (!authPromptOpen) return;
@@ -146,7 +178,7 @@ export function SiteHeader() {
           <button className="site-theme-toggle" type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`} title={`Switch to ${theme === "light" ? "dark" : "light"} mode`} aria-pressed={theme === "dark"}>
             {theme === "light" ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>}
           </button>
-          {accountEmail ? <details className={`site-account-menu${isAdmin ? " is-admin" : ""}`}><summary className="site-login-link" title={accountEmail} aria-label="Open account menu">{isAdmin ? <span className="site-profile-crest"><img className="site-profile-crest-frame" src="/admin-profile-frame.webp" alt="" /><span className="site-profile-crest-center">{avatarUrl ? <img className="site-profile-avatar" src={avatarUrl} alt="" onError={event=>{event.currentTarget.style.display="none";}}/> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>}</span></span> : <span className="site-profile-plain">{avatarUrl ? <img className="site-profile-avatar-plain" src={avatarUrl} alt="" onError={event=>{event.currentTarget.style.display="none";}}/> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>}</span>}</summary><div className="site-account-dropdown"><small>{accountEmail}</small>{isAdmin && <Link className="admin-dashboard-menu-link" href="/admin">Admin Dashboard</Link>}<Link href="/account">Profile &amp; settings</Link><Link href="/account/security">Security &amp; password</Link><Link href="/workspace">SEO workspace</Link><button type="button" onClick={async () => { const client = getSupabaseBrowserClient(); if (client) { const { error } = await client.auth.signOut({ scope: "global" }); if (error) return; } setAccountEmail(null); window.location.assign("/"); }}>Sign out</button></div></details> : <button ref={authTriggerRef} className="site-login-link" type="button" aria-label="Open sign-in and sign-up options" title="Sign in or create an account" aria-haspopup="dialog" aria-expanded={authPromptOpen} onClick={() => setAuthPromptOpen(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg></button>}
+          {accountEmail ? <details className={`site-account-menu${isAdmin ? " is-admin" : ""}`}><summary className="site-login-link" title={accountEmail} aria-label="Open account menu">{isAdmin ? <span className="site-profile-crest"><img className="site-profile-crest-frame" src="/admin-profile-frame.webp" alt="" /><span className="site-profile-crest-center">{avatarUrl ? <img className="site-profile-avatar" src={avatarUrl} alt="" onError={event=>{event.currentTarget.style.display="none";}}/> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>}</span></span> : <span className="site-profile-plain">{avatarUrl ? <img className="site-profile-avatar-plain" src={avatarUrl} alt="" onError={event=>{event.currentTarget.style.display="none";}}/> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>}</span>}</summary><div className="site-account-dropdown"><small>{accountEmail}</small>{isAdmin && <Link className="admin-dashboard-menu-link" href="/admin">Admin Dashboard</Link>}<Link href="/account">Profile &amp; settings</Link><Link href="/account/security">Security &amp; password</Link><Link href="/workspace">SEO workspace</Link><button type="button" onClick={async () => { const client = getSupabaseBrowserClient(); if (client) { const { error } = await client.auth.signOut({ scope: "global" }); if (error) return; } setAccountEmail(null); window.location.assign("/"); }}>Sign out</button></div></details> : <Link ref={authTriggerRef} className="site-login-link" href="/account" aria-label="Login to Indexingo" title="Login to Indexingo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg></Link>}
           <Link className="header-cta" href="/workspace">Open toolkit <span aria-hidden="true">↗</span></Link>
           <button
             className={`site-menu-toggle${menuOpen ? " is-open" : ""}`}
