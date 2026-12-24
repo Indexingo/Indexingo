@@ -1816,7 +1816,7 @@ html.theme-dark .admin-login-error{background:#45282f;color:#ffc3ca!important}
 .site-shell .hero,.site-shell .workspace-grid,.site-shell .indexing-section{min-width:0}
 .site-shell .url-input{width:100%;max-width:100%;overflow-wrap:anywhere}
 .site-shell .faq-card{display:block;min-width:0;padding:18px 20px}
-.site-shell .faq-card summary{display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;list-style:none;font:700 14px/1.45 inherit;color:var(--text)}
+.site-shell .faq-card summary{display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;list-style:none;font-family:inherit;font-size:14px;font-weight:700;line-height:1.45;color:var(--text)}
 .site-shell .faq-card summary::-webkit-details-marker{display:none}
 .site-shell .faq-card summary:after{content:"+";flex:0 0 26px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:var(--pill);border:1px solid var(--line);font-size:17px;line-height:1;color:var(--muted)}
 .site-shell .faq-card[open] summary:after{content:"−"}
