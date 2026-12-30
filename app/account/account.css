@@ -256,3 +256,10 @@ html.theme-dark .email-otp-tool-button{background:linear-gradient(145deg,#26384e
 }
 .account-password-field .password-visibility-toggle svg{display:block!important;width:18px!important;height:18px!important;flex:0 0 18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
 @media(max-width:480px){.account-password-field .password-visibility-toggle{flex-basis:40px!important;width:40px!important;min-width:40px!important;height:40px!important}}
+
+/* Signup username availability and alternate suggestions. */
+.username-suggestions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:7px}
+.username-suggestion{appearance:none;border:1px solid rgba(91,111,226,.24);border-radius:9px;padding:7px 11px;background:rgba(235,241,255,.78);color:#344c9c;font:700 12px/1.2 inherit;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.username-suggestion:hover{background:#fff;border-color:rgba(84,103,218,.55);transform:translateY(-1px)}
+.username-suggestion:focus-visible{outline:3px solid rgba(91,111,226,.28);outline-offset:2px}
+html.theme-dark .username-suggestion{background:linear-gradient(145deg,#26384e,#1a2a3d);border-color:rgba(175,201,230,.2);color:#d8e8fa}
