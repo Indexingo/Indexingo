@@ -119,7 +119,7 @@ export default function AccountPage() {
   useEffect(() => {
     if (mode !== "signup" || usernameManuallyEdited || !supabase) return;
     let active = true;
-    const base = name.trim().toLowerCase().normalize("NFKD").replace(/\\p{M}/gu, "").replace(/[^a-z0-9_]/g, "").replace(/_+/g, "_").replace(/^_+|_+$/g, "").slice(0, 30);
+    const base = name.trim().toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").replace(/[^a-z0-9_]/g, "").replace(/_+/g, "_").replace(/^_+|_+$/g, "").slice(0, 30);
     setUsernameSuggestions([]);
     if (base.length < 3 || reservedUsernames.has(base)) {
       setUsername(base);
