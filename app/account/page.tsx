@@ -52,6 +52,9 @@ export default function AccountPage() {
   const [profile, setProfile] = useState<Profile>({ full_name: "", username: null, website: "", avatar_url: "", is_public: false });
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
+  const [usernameManuallyEdited, setUsernameManuallyEdited] = useState(false);
+  const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
+  const [usernameStatus, setUsernameStatus] = useState("");
   const [email, setEmail] = useState("");
   const [emailOtp, setEmailOtp] = useState("");
   const [password, setPassword] = useState("");
@@ -112,6 +115,52 @@ export default function AccountPage() {
     if (params.has("authError")) setError("The sign-in link could not be completed. Please try again.");
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, [supabase]);
+
+  useEffect(() => {
+    if (mode !== "signup" || usernameManuallyEdited || !supabase) return;
+    let active = true;
+    const base = name.trim().toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9_]/g, "").replace(/_+/g, "_").replace(/^_+|_+$/g, "").slice(0, 30);
+    setUsernameSuggestions([]);
+    if (base.length < 3 || reservedUsernames.has(base)) {
+      setUsername(base);
+      setUsernameStatus(base.length < 3 ? "Enter at least 3 letters or numbers to create a username." : "This username is reserved. A different name is needed.");
+      return () => { active = false; };
+    }
+    setUsername(base);
+    setUsernameStatus("Checking username availability…");
+    void (async () => {
+      const { data: baseAvailable, error: baseError } = await supabase.rpc("is_indexingo_username_available", { p_username: base });
+      if (!active) return;
+      if (baseError) { setUsernameStatus("Could not check availability yet. It will be verified when you create your account."); return; }
+      if (baseAvailable === true) {
+        setUsername(base);
+        setUsernameStatus("Username is available.");
+        return;
+      }
+      const suffixes = ["0", "01", "00", ...Array.from({ length: 40 }, (_, index) => String(index + 2))];
+      const available: string[] = [];
+      for (const suffix of suffixes) {
+        const candidate = base.slice(0, 30 - suffix.length) + suffix;
+        if (candidate.length < 3 || reservedUsernames.has(candidate)) continue;
+        const { data, error: checkError } = await supabase.rpc("is_indexingo_username_available", { p_username: candidate });
+        if (!active) return;
+        if (!checkError && data === true) {
+          available.push(candidate);
+          if (available.length === 3) break;
+        }
+      }
+      if (!active) return;
+      setUsernameSuggestions(available);
+      if (available.length) {
+        setUsername(available[0]);
+        setUsernameStatus("That username is taken. We selected the first available suggestion; you can choose another below.");
+      } else {
+        setUsername("");
+        setUsernameStatus("No available username suggestion was found. Please edit your name or try another username.");
+      }
+    })();
+    return () => { active = false; };
+  }, [mode, name, supabase, usernameManuallyEdited]);
 
   useEffect(() => {
     if (!supabase || !user) { setIsAdmin(false); return; }
@@ -449,8 +498,8 @@ export default function AccountPage() {
               ) : (
               <form className="account-form" onSubmit={submitAuth}>
                 <h2>{mode==="signup"?"Create your account":mode==="forgot"?"Reset your password":"Welcome back"}</h2>
-                {mode==="signup" && <label>Full name<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" maxLength={80} required/></label>}
-                {mode==="signup" && <label>Username <span className="field-hint">This becomes your public profile URL: /username</span><input value={username} onChange={e=>setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,""))} autoComplete="username" minLength={3} maxLength={30} placeholder="your_username" required/></label>}
+                {mode==="signup" && <label>Full name<input value={name} onChange={e=>{setName(e.target.value);setUsernameManuallyEdited(false);}} autoComplete="name" maxLength={80} required/></label>}
+                {mode==="signup" && <label>Username <span className="field-hint">Auto-generated from your full name. This becomes your public profile URL: /{username || "username"}</span><input value={username} onChange={e=>{setUsernameManuallyEdited(true);setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,""));setUsernameStatus("This username will be checked when you create your account.");setUsernameSuggestions([]);}} autoComplete="username" minLength={3} maxLength={30} placeholder="your_username" required/><span className="field-hint" aria-live="polite">{usernameStatus}</span>{usernameSuggestions.length > 0 && <div className="username-suggestions" aria-label="Available username suggestions"><span className="field-hint">Available suggestions:</span>{usernameSuggestions.map(suggestion=><button key={suggestion} type="button" className="username-suggestion" onClick={()=>{setUsername(suggestion);setUsernameManuallyEdited(true);setUsernameStatus("Selected username: "+suggestion);setUsernameSuggestions([]);}}>{suggestion}</button>)}</div>}</label>}
                 <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label>
                 {mode!=="forgot" && <label>Password<div className="account-password-field"><input type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} minLength={mode==="signup"?PASSWORD_MIN_LENGTH:1} maxLength={PASSWORD_MAX_LENGTH} autoComplete={mode==="signup"?"new-password":"current-password"} required/><button type="button" className="password-visibility-toggle" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>{showPassword ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>}</button></div>{mode==="signup" && <span className="field-hint">12+ characters with uppercase, lowercase, a number and a special symbol.</span>}</label>}
                 {mode==="signup" && <>
