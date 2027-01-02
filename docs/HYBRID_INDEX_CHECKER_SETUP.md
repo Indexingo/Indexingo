@@ -8,7 +8,7 @@ The hybrid checker is available inside `/workspace`.
 
 Uses the existing read-only Google Search Console OAuth connection and URL Inspection API. The selected property must be accessible to the connected Google account, and every URL in the batch must belong to that property.
 
-Google's inspection quota applies per property. The UI submits up to 100 URLs per batch and does not imply that an inspection request submits a URL for indexing.
+Google's inspection quota applies per property. The UI submits up to 6 URLs per request (three concurrent upstream checks) and does not imply that an inspection request submits a URL for indexing.
 
 ### Google Search — third-party URLs
 
@@ -25,7 +25,7 @@ SERP provider usage may incur charges and is subject to the provider's plan, quo
 ## Import, results, and history
 
 - Paste up to 5,000 unique HTTP/HTTPS URLs.
-- Import CSV, TXT, or XML sitemap files. Sitemap index files can be uploaded as XML; child sitemap URLs listed in an index must be imported separately.
+- Import CSV, TXT, or XML sitemap files. Sitemap index files are detected and the UI asks you to import each child sitemap XML separately.
 - Process requests in batches of up to 100 URLs, with three concurrent upstream checks.
 - Filter by Indexed, Not Indexed, Not Confirmed, and Errors.
 - Export filtered or complete results to CSV.
