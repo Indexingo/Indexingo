@@ -17,7 +17,7 @@ type CheckRow = {
 type HistoryRun = { id: string; createdAt: string; mode: string; count: number; indexed: number; notIndexed: number; notConfirmed: number };
 
 const MAX_INPUT = 5000;
-const MAX_BATCH = 100;
+const MAX_BATCH = 6;
 const HISTORY_KEY = "indexingo.hybrid-index-checker.history.v1";
 
 function normalizeUrl(value: string) {
@@ -104,6 +104,10 @@ export default function HybridIndexChecker() {
         try {
           const xml = new DOMParser().parseFromString(content, "application/xml");
           if (xml.querySelector("parsererror")) throw new Error("Invalid XML sitemap.");
+          if (xml.documentElement.localName.toLowerCase() === "sitemapindex") {
+            setMessage("This is a sitemap index. Open its child sitemap XML files and import each child sitemap to load page URLs.");
+            return;
+          }
           found = Array.from(xml.getElementsByTagNameNS("*", "loc")).map((node) => node.textContent?.trim() || "");
         } catch {
           setMessage("Could not parse this XML file. Upload a valid sitemap.xml or sitemap index.");
