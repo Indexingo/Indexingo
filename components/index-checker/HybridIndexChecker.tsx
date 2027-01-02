@@ -32,10 +32,14 @@ function normalizeUrl(value: string) {
 }
 
 function extractUrls(text: string) {
-  const matches = text.match(/https?:\/\/[^\s,"'<>]+/gi) || [];
-  return Array.from(new Set(matches.map((item) => item.replace(/[)\]}]+$/, "").trim()).filter((item) => {
-    try { const url = new URL(item); return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password; } catch { return false; }
-  } )).slice(0, MAX_INPUT);
+  const matches = text.match(/https?:\\/\\/[^\\s,"'<>]+/gi) || [];
+  const valid = matches.map((item) => item.replace(/[)\\]}]+$/, "").trim()).filter((item) => {
+    try {
+      const url = new URL(item);
+      return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password;
+    } catch { return false; }
+  });
+  return Array.from(new Set(valid)).slice(0, MAX_INPUT);
 }
 
 function downloadCsv(rows: CheckRow[]) {
