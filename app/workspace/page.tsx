@@ -3,6 +3,7 @@
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import "./workspace.css";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import HybridIndexChecker from "@/components/index-checker/HybridIndexChecker";
 
 type AuditRow = {
   requestedUrl: string; finalUrl?: string; httpStatus?: number; title?: string;
@@ -191,6 +192,7 @@ export default function IndexingoWorkspace() {
   return (
     <main className="workspace-page">
       <div className="workspace-wrap">
+        <HybridIndexChecker />
         
         <section className="workspace-intro">
           <span className="workspace-eyebrow">BULK AUDIT + GOOGLE SEARCH CONSOLE</span>
